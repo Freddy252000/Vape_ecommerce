@@ -15,4 +15,6 @@ export const config = {
   jwtTtl: env.JWT_TTL ?? '7d',
   /** Serve the built frontend (dist/) from the same server. */
   serveStatic: isProd || env.SERVE_STATIC === '1',
+  /** Proxy hops in front of the server, used to find the client IP for rate limiting. Railway alone = 1; Vercel rewrite → Railway = 2. */
+  trustProxy: Number(env.TRUST_PROXY ?? 1),
 };
