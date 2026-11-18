@@ -14,7 +14,7 @@ import { adminRoutes } from './routes/admin';
 export function createApp(db: DB, opts: { serveStatic?: boolean } = {}) {
   const app = express();
   app.disable('x-powered-by');
-  app.set('trust proxy', 1);
+  app.set('trust proxy', config.trustProxy);
   app.use(helmet({
     contentSecurityPolicy: {
       directives: {
