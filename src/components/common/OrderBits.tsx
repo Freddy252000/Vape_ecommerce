@@ -37,7 +37,7 @@ export function OrderLines({ order }: { order: Order }) {
           <Link to={`/product/${l.productId}`} className="h-16 w-16 shrink-0 rounded-lg bg-white p-0.5"><ModelImage spec={l.model} alt={l.name} bg={false} /></Link>
           <div className="min-w-0 flex-1">
             <Link to={`/product/${l.productId}`} className="line-clamp-2 font-semibold hover:text-lime">{l.name}</Link>
-            <p className="text-sm text-fg-3">{l.quantity} × {formatMoney(l.unitPrice)}{l.unitPrice < l.basePrice && <span className="ml-1 text-lime">(tier price)</span>}</p>
+            <p className="text-sm text-fg-3">{l.quantity} × {formatMoney(l.unitPrice)}{l.unitPrice < l.basePrice && <span className="ml-1 text-lime">(offer price)</span>}</p>
           </div>
           <p className="font-display text-lg font-bold">{formatMoney(l.unitPrice * l.quantity)}</p>
         </li>
@@ -48,7 +48,7 @@ export function OrderLines({ order }: { order: Order }) {
 
 export function AddressBlock({ order }: { order: Order }) {
   const a = order.address;
-  return <address className="not-italic leading-relaxed text-fg-2"><b className="text-fg">{a.fullName}</b>{a.company && <><br />{a.company}</>}<br />{a.line1}<br />{a.city}{a.county ? `, ${a.county}` : ''}<br />{a.postcode}<br />{a.country}<br />{a.phone}</address>;
+  return <address className="not-italic leading-relaxed text-fg-2"><b className="text-fg">{a.fullName}</b><br />{a.line1}<br />{a.city}{a.county ? `, ${a.county}` : ''}<br />{a.postcode}<br />{a.country}<br />{a.phone}</address>;
 }
 
 export const etaText = (o: Order) => formatDate(o.estimatedDelivery, { weekday: 'long', day: 'numeric', month: 'long' });

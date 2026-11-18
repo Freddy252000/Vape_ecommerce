@@ -1,11 +1,7 @@
 import type { NicType, Product } from '@/types';
 import { PAGE_SIZE, type SortValue } from '@/constants/catalog';
-import { products as base, categories, brands, getBrand, getCategory } from '@/data/catalog';
-import { dealPercent, marginPercent } from '@/services/pricing';
-
-export function withStock(purchased: Record<string, number>): Product[] {
-  return base.map((p) => (purchased[p.id] ? { ...p, stock: Math.max(0, p.stock - purchased[p.id]), sold: p.sold + purchased[p.id] } : p));
-}
+import { categories, brands, getBrand, getCategory } from '@/data/taxonomy';
+import { dealPercent } from '@/services/pricing';
 
 export interface ProductQuery {
   q?: string; categories?: string[]; brands?: string[]; nic?: NicType[];
@@ -27,7 +23,6 @@ export function sortProducts(list: Product[], sort: SortValue = 'featured'): Pro
     case 'price-asc': return o.sort((a, b) => a.price - b.price);
     case 'price-desc': return o.sort((a, b) => b.price - a.price);
     case 'best-selling': return o.sort((a, b) => b.sold - a.sold);
-    case 'margin': return o.sort((a, b) => marginPercent(b) - marginPercent(a));
     case 'rating': return o.sort((a, b) => b.rating - a.rating || b.reviewCount - a.reviewCount);
     default: return o.sort((a, b) => Number(b.tags.length > 0) - Number(a.tags.length > 0) || b.sold * b.rating - a.sold * a.rating);
   }

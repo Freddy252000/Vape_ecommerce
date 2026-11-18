@@ -1,0 +1,11 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "lib": ["ES2022"],
+    "target": "ES2022",
+    "types": ["node"],
+    "jsx": "react-jsx",
+    "noEmit": true
+  },
+  "include": [".", "../src/types", "../src/constants", "../src/data", "../src/services/pricing.ts", "../src/features/checkout/schemas.ts", "../src/features/admin/schemas.ts", "../src/utils/format.ts"]
+}

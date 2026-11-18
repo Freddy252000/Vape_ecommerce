@@ -8,7 +8,7 @@ export default function FaqPage() {
   useDocumentTitle('FAQ');
   return (
     <div className="container-x max-w-3xl py-6">
-      <PageHeader title="Trade FAQ"><Breadcrumbs items={[{ label: 'Home', to: '/' }, { label: 'FAQ' }]} /></PageHeader>
+      <PageHeader title="FAQ"><Breadcrumbs items={[{ label: 'Home', to: '/' }, { label: 'FAQ' }]} /></PageHeader>
       {faqs.map((g) => (
         <section key={g.group} className="mb-8">
           <h2 className="mb-3 text-3xl">{g.group}</h2>
@@ -22,7 +22,7 @@ export default function FaqPage() {
           </div>
         </section>
       ))}
-      <Link to="/wholesale-tiers" className="btn btn-md btn-lime">See wholesale tiers</Link>
+      <Link to="/deals" className="btn btn-md btn-lime">See this week’s deals</Link>
     </div>
   );
 }

@@ -22,7 +22,7 @@ export function AgeGate() {
         ) : (
           <>
             <h1 id="age-h" className="text-4xl leading-none">Are you 18 or over?</h1>
-            <p className="mt-3 text-fg-2">This site sells nicotine products to registered trade customers. You must be 18+ to enter.</p>
+            <p className="mt-3 text-fg-2">This site sells nicotine products. You must be 18 or over to enter, and ID is checked on delivery.</p>
             <div className="mt-6 grid gap-2.5">
               <button autoFocus onClick={confirmAge} className="btn btn-lg btn-lime">Yes, I’m 18 or over</button>
               <button onClick={() => setUnder(true)} className="btn btn-md btn-outline">No, I’m under 18</button>

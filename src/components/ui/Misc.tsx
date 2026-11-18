@@ -31,19 +31,27 @@ export function Stepper({ value, max, onChange, size = 'md', tone = 'dark', labe
       <input type="number" inputMode="numeric" min={min} max={max} value={value} aria-label={label}
         onChange={(e) => { const n = parseInt(e.target.value, 10); if (!Number.isNaN(n)) onChange(Math.max(min, Math.min(max, n))); }}
         onFocus={(e) => e.target.select()}
-        className={cn(full ? 'w-0 min-w-0 flex-1' : 'w-12', 'bg-transparent text-center font-display text-xl font-bold [appearance:textfield] focus:outline-none [&::-webkit-inner-spin-button]:appearance-none', tone === 'light' ? 'text-card-ink' : 'text-fg')} />
+        className={cn(full ? 'w-0 min-w-[3rem] flex-1' : 'w-12', 'bg-transparent text-center font-display text-xl font-bold [appearance:textfield] focus:outline-none [&::-webkit-inner-spin-button]:appearance-none', tone === 'light' ? 'text-card-ink' : 'text-fg')} />
       <button type="button" className={btn} onClick={() => onChange(value + 1)} disabled={value >= max} aria-label={`Increase ${label.toLowerCase()}`}><Plus size={18} strokeWidth={2.75} /></button>
     </div>
   );
 }
 
-export function Pagination({ page, pageCount, onChange }: { page: number; pageCount: number; onChange: (p: number) => void }) {
+/** First, last and the pages around the current one, with gaps marked as null. */
+export function pageWindow(page: number, pageCount: number): (number | null)[] {
+  const keep = new Set([1, pageCount, page - 1, page, page + 1].filter((p) => p >= 1 && p <= pageCount));
+  const out: (number | null)[] = [];
+  [...keep].sort((a, b) => a - b).forEach((p, i, arr) => { if (i && p - arr[i - 1] > 1) out.push(null); out.push(p); });
+  return out;
+}
+
+export function Pagination({ page, pageCount, onChange, className = 'mt-10' }: { page: number; pageCount: number; onChange: (p: number) => void; className?: string }) {
   if (pageCount <= 1) return null;
   return (
-    <nav className="mt-10 flex items-center justify-center gap-1.5" aria-label="Pagination">
+    <nav className={cn('flex flex-wrap items-center justify-center gap-1.5', className)} aria-label="Pagination">
       <button className="icon-btn border border-white/15 disabled:opacity-40" disabled={page <= 1} onClick={() => onChange(page - 1)} aria-label="Previous page"><ChevronLeft size={18} /></button>
-      {Array.from({ length: pageCount }, (_, i) => i + 1).map((p) => (
-        <button key={p} onClick={() => onChange(p)} aria-current={p === page ? 'page' : undefined} className={cn('h-11 min-w-11 rounded-xl px-3 font-display text-lg font-bold', p === page ? 'bg-grape-600 text-white' : 'text-fg-2 hover:bg-white/10')}>{p}</button>
+      {pageWindow(page, pageCount).map((p, i) => p === null ? <span key={`gap${i}`} className="px-1 text-fg-3" aria-hidden>…</span> : (
+        <button key={p} onClick={() => onChange(p)} aria-current={p === page ? 'page' : undefined} aria-label={`Page ${p}`} className={cn('h-11 min-w-11 rounded-xl px-2 font-display text-lg font-bold', p === page ? 'bg-grape-600 text-white' : 'text-fg-2 hover:bg-white/10')}>{p}</button>
       ))}
       <button className="icon-btn border border-white/15 disabled:opacity-40" disabled={page >= pageCount} onClick={() => onChange(page + 1)} aria-label="Next page"><ChevronRight size={18} /></button>
     </nav>

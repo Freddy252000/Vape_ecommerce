@@ -1,0 +1,58 @@
+import { z } from 'zod';
+
+/** Admin request schemas, shared by the admin UI and the API. Money fields are integer pence. */
+
+const pence = z.number().int().min(0).max(1_000_000);
+const hex = z.string().regex(/^#[0-9a-f]{6}$/i, 'Use a hex colour like #7c3aed.');
+
+export const productInputSchema = z.object({
+  name: z.string().trim().min(3, 'Enter a product name.').max(120),
+  brandId: z.string().min(1),
+  categorySlug: z.string().min(1),
+  flavour: z.string().trim().max(60).optional(),
+  flavourNotes: z.string().trim().max(300).optional(),
+  nicType: z.enum(['salt', 'freebase', 'none']),
+  nicotine: z.string().trim().min(1).max(40),
+  meta: z.string().trim().min(1).max(60),
+  packSize: z.number().int().min(1).max(100),
+  description: z.string().trim().min(20, 'Write at least 20 characters.').max(4000),
+  highlights: z.array(z.string().trim().min(1).max(120)).max(8),
+  specs: z.record(z.string().max(40), z.string().max(120)),
+  price: pence.min(1, 'Set a price.'),
+  wasPrice: pence.optional().nullable(),
+  cost: pence,
+  stock: z.number().int().min(0).max(1_000_000),
+  sku: z.string().trim().min(3).max(30),
+  barcode: z.string().regex(/^\d{13}$/, 'EAN-13 barcodes have 13 digits.'),
+  model: z.object({ kind: z.enum(['stick', 'pods', 'podkit', 'bottle', 'chubby', 'coil']), body: hex, accent: hex, liquid: hex.optional() }),
+  tags: z.array(z.enum(['best-seller', 'new', 'top-rated', 'deal'])).max(4),
+  active: z.boolean(),
+}).refine((v) => !v.wasPrice || v.wasPrice > v.price, { path: ['wasPrice'], message: 'The “was” price must be higher than the price.' });
+export type ProductInput = z.infer<typeof productInputSchema>;
+
+export const stockAdjustSchema = z.object({
+  delta: z.number().int().min(-100_000).max(100_000).refine((n) => n !== 0, 'Enter a non-zero amount.'),
+  reason: z.enum(['delivery', 'count', 'damaged', 'returned', 'other']),
+  note: z.string().trim().max(200).optional(),
+});
+
+export const orderUpdateSchema = z.object({
+  status: z.enum(['processing', 'dispatched', 'out_for_delivery', 'delivered', 'cancelled']).optional(),
+  paymentStatus: z.enum(['paid', 'awaiting', 'refunded']).optional(),
+  note: z.string().trim().max(500).optional(),
+}).refine((v) => v.status || v.paymentStatus || v.note, 'Nothing to update.');
+
+export const couponInputSchema = z.object({
+  code: z.string().trim().toUpperCase().regex(/^[A-Z0-9]{3,20}$/, 'Use 3–20 letters and numbers.'),
+  type: z.enum(['percent', 'fixed', 'freeship']),
+  value: z.number().int().min(0).max(100_000),
+  minSubtotal: pence,
+  description: z.string().trim().min(3).max(120),
+  expiresAt: z.string().refine((v) => !Number.isNaN(Date.parse(v)), 'Enter a valid date.'),
+  active: z.boolean(),
+}).refine((v) => v.type !== 'percent' || (v.value >= 1 && v.value <= 90), { path: ['value'], message: 'Percent codes must be 1–90%.' })
+  .refine((v) => v.type !== 'fixed' || v.value >= 1, { path: ['value'], message: 'Enter the amount off.' });
+export type CouponInput = z.infer<typeof couponInputSchema>;
+
+export const reviewModerationSchema = z.object({ status: z.enum(['published', 'hidden']) });
+export const customerUpdateSchema = z.object({ role: z.enum(['customer', 'admin']) });

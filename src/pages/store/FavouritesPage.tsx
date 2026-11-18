@@ -16,13 +16,13 @@ export default function FavouritesPage() {
   const clear = useWishlistStore((s) => s.clear);
   const add = useCartStore((s) => s.add);
   const items = useProductsByIds(ids);
-  if (!items.length) return <div className="container-x py-8"><EmptyState page icon={<Heart size={34} />} title="No favourites yet" body="Tap the heart on any product to build a quick reorder list." action={<Link to="/shop" className="btn btn-md btn-grape">Browse products</Link>} /></div>;
+  if (!items.length) return <div className="container-x py-8"><EmptyState page icon={<Heart size={34} />} title="No favourites yet" body="Tap the heart on any product to save it for later." action={<Link to="/shop" className="btn btn-md btn-grape">Browse products</Link>} /></div>;
   const inStock = items.filter((p) => p.stock > 0);
   return (
     <div className="container-x py-6">
-      <PageHeader title="Favourites" sub={`${plural(items.length, 'product')} saved for quick reordering`}><Breadcrumbs items={[{ label: 'Home', to: '/' }, { label: 'Favourites' }]} /></PageHeader>
+      <PageHeader title="Favourites" sub={`${plural(items.length, 'product')} saved`}><Breadcrumbs items={[{ label: 'Home', to: '/' }, { label: 'Favourites' }]} /></PageHeader>
       <div className="mb-5 flex flex-wrap gap-2">
-        <button disabled={!inStock.length} onClick={() => { const n = inStock.filter((p) => add(p.id, 10, p.stock).status !== 'out_of_stock').length; toast.success(`Added 10 of each (${plural(n, 'product')}) to your order`); }} className="btn btn-md btn-grape"><ShoppingCart size={18} />Add 10 of each to order</button>
+        <button disabled={!inStock.length} onClick={() => { const n = inStock.filter((p) => add(p.id, 1, p.stock).status !== 'out_of_stock').length; toast.success(`Added ${plural(n, 'product')} to your basket`); }} className="btn btn-md btn-grape"><ShoppingCart size={18} />Add all to basket</button>
         <button onClick={async () => { if (await confirm({ title: 'Clear favourites?', body: `${plural(items.length, 'product')} will be removed from this list.`, confirmLabel: 'Clear', tone: 'danger' })) { clear(); toast.success('Favourites cleared'); } }} className="btn btn-md btn-ghost">Clear list</button>
       </div>
       <ProductGrid products={items} />
