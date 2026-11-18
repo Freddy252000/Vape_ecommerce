@@ -1,12 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
 import { SearchX, SlidersHorizontal, X } from 'lucide-react';
-import { useCatalog } from '@/hooks/useCatalog';
+import { useCatalog, useCatalogLoading } from '@/hooks/useCatalog';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
-import { useSimulatedLoading } from '@/hooks/useSimulatedLoading';
 import { queryProducts } from '@/services/repositories/productRepository';
 import { useShopParams } from '@/features/products/useShopParams';
-import { brands, categories, getBrand, getCategory } from '@/data/catalog';
+import { brands, categories, getBrand, getCategory } from '@/data/taxonomy';
 import { NIC_OPTIONS, PAGE_SIZE, SORT_OPTIONS, type SortValue } from '@/constants/catalog';
 import { ProductGrid } from '@/components/product/ProductCard';
 import { ModelImage } from '@/components/product/ModelImage';
@@ -29,7 +28,7 @@ export default function ShopPage({ deals }: { deals?: boolean }) {
           <div className="h-24 w-24 shrink-0 sm:h-32 sm:w-32"><ModelImage spec={cat.model} alt="" bg={false} /></div>
           <div><h1 className="text-4xl leading-none sm:text-5xl">{cat.name}</h1><p className="mt-2 max-w-xl text-fg-2">{cat.description}</p></div>
         </div>
-      ) : <PageHeader title={title} sub={deals ? 'Reduced trade prices. Tier discounts still apply on top.' : 'Every price is per pack, ex VAT. Quantity tiers apply automatically in your basket.'} />}
+      ) : <PageHeader title={title} sub={deals ? 'Reduced prices while stock lasts.' : 'All prices include VAT. Free standard delivery over £25.'} />}
       <ShopView fixedCategory={cat?.slug} deals={deals} />
     </div>
   );
@@ -39,7 +38,7 @@ function ShopView({ fixedCategory, deals }: { fixedCategory?: string; deals?: bo
   const all = useCatalog();
   const { query, update, clear, activeCount } = useShopParams({ category: fixedCategory, deals });
   const result = useMemo(() => queryProducts(all, query), [all, query]);
-  const loading = useSimulatedLoading(JSON.stringify(query), 240);
+  const loading = useCatalogLoading();
   const [drawer, setDrawer] = useState(false);
   useEffect(() => { if (!drawer) return; document.body.style.overflow = 'hidden'; return () => { document.body.style.overflow = ''; }; }, [drawer]);
 
@@ -110,7 +109,7 @@ function Filters({ fixedCategory, deals, scope, query, update }: { fixedCategory
       {!fixedCategory && <Group t="Category">{categories.map((c) => <Check key={c.slug} label={c.name} count={scope.filter((p) => p.categorySlug === c.slug).length} checked={!!query.categories?.includes(c.slug)} onChange={() => toggle('category', query.categories, c.slug)} />)}</Group>}
       <Group t="Brand">{brands.filter((b) => scope.some((p) => p.brandId === b.id)).map((b) => <Check key={b.id} label={b.name} count={scope.filter((p) => p.brandId === b.id).length} checked={!!query.brands?.includes(b.id)} onChange={() => toggle('brand', query.brands, b.id)} />)}</Group>
       <Group t="Nicotine">{NIC_OPTIONS.map((n) => <Check key={n.value} label={n.label} count={scope.filter((p) => p.nicType === n.value).length} checked={!!query.nic?.includes(n.value)} onChange={() => toggle('nic', query.nic, n.value)} />)}</Group>
-      <Group t="Trade price">
+      <Group t="Price">
         <form noValidate className="space-y-2" onSubmit={(e) => {
           e.preventDefault();
           const lo = min === '' ? undefined : Number(min), hi = max === '' ? undefined : Number(max);

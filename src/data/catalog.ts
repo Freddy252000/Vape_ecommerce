@@ -1,32 +1,14 @@
-import type { Brand, Category, ModelKind, NicType, Product } from '@/types';
+import type { ModelKind, NicType, Product } from '@/types';
+import { brands, categories } from './taxonomy';
 
-export const categories: Category[] = [
-  { slug: 'ready-to-vape', name: 'Ready-to-Vape', short: 'Ready-to-Vape', tagline: '120+ flavours', description: 'Rechargeable, refillable prefilled kits: the legal replacement for single-use disposables.', model: { kind: 'stick', body: '#f472b6', accent: '#f9a8d4', liquid: '#f0abfc' } },
-  { slug: 'prefilled-pods', name: 'Prefilled Pods', short: 'Prefilled Pods', tagline: 'Click & vape', description: 'Replacement 2ml pods for ready-to-vape kits. Keep the device, swap the flavour.', model: { kind: 'pods', body: '#38bdf8', accent: '#0f172a', liquid: '#7dd3fc' } },
-  { slug: 'pod-kits', name: 'Pod Kits', short: 'Pod Kits', tagline: 'All systems', description: 'Refillable pod devices for nic salts and freebase liquids, from pocket MTL to sub-ohm.', model: { kind: 'podkit', body: '#1f2937', accent: '#22d3ee', liquid: '#67e8f9' } },
-  { slug: 'nic-salts', name: 'Nic Salt E-Liquids', short: 'Nic Salts', tagline: 'Top brands', description: '10ml nicotine salt e-liquids in 10mg and 20mg, TPD compliant.', model: { kind: 'bottle', body: '#8b5cf6', accent: '#a3e635', liquid: '#a3e635' } },
-  { slug: 'shortfills', name: 'Shortfills', short: 'Shortfills', tagline: '50ml & 100ml', description: 'Nicotine-free 100ml shortfills with space for nicotine shots.', model: { kind: 'chubby', body: '#f97316', accent: '#fde047', liquid: '#fdba74' } },
-  { slug: 'coils', name: 'Coils', short: 'Coils', tagline: 'High performance', description: 'Mesh and regular coils in 5-packs for the most popular tanks and pod kits.', model: { kind: 'coil', body: '#cbd5e1', accent: '#7c3aed' } },
-];
+export { brands, categories, getBrand, getCategory } from './taxonomy';
 
-export const brands: Brand[] = [
-  { id: 'cloudburst', name: 'Cloudburst', tagline: 'Big flavour, little device' },
-  { id: 'vaporix', name: 'Vaporix', tagline: 'Pod hardware, engineered' },
-  { id: 'nimbus', name: 'Nimbus Labs', tagline: 'Small-batch nic salts' },
-  { id: 'haze', name: 'Haze & Co.', tagline: 'Dessert and bakery blends' },
-  { id: 'kryo', name: 'Kryo', tagline: 'Ice-cold menthols' },
-  { id: 'voltaic', name: 'Voltaic', tagline: 'Coils that last' },
-  { id: 'drift', name: 'Drift', tagline: 'Fruit-forward shortfills' },
-  { id: 'lumo', name: 'Lumo', tagline: 'Prefilled pods, done right' },
-];
-
-export const getCategory = (slug: string) => categories.find((c) => c.slug === slug);
-export const getBrand = (id: string) => brands.find((b) => b.id === id);
+/** Seed catalogue. Loaded into SQLite by the server on first run; the browser fetches products from the API. */
 
 /* ------------------------------------------------------------------ */
 
 type Row = [name: string, brand: string, flavour: string, notes: string, body: string, accent: string, liquid: string,
-  price: number, was: number, rrp: number, rating: number, reviews: number, stock: number, sold: number, age: number, extra?: Partial<Product>];
+  cost: number, wasCost: number, retail: number, rating: number, reviews: number, stock: number, sold: number, age: number, extra?: Partial<Product>];
 
 interface CatTemplate {
   kind: ModelKind;
@@ -43,7 +25,7 @@ const T: Record<string, CatTemplate> = {
   'ready-to-vape': {
     kind: 'stick', nicType: 'salt', nicotine: '20mg nic salt', meta: '2ml · 20mg · ~600 puffs', packSize: 1,
     describe: (r) => `${r[3]} A rechargeable ready-to-vape kit with a replaceable 2ml prefilled pod and a USB-C battery, so customers keep the device and swap pods. Fully compliant with UK TPD rules and the June 2025 single-use vape ban.`,
-    highlights: () => ['Rechargeable USB-C battery, reusable device', 'Replaceable 2ml prefilled pod', 'Up to 600 puffs per pod', 'Display-ready retail box with tamper seal'],
+    highlights: () => ['Rechargeable USB-C battery, reusable device', 'Replaceable 2ml prefilled pod', 'Up to 600 puffs per pod', 'Sealed box with tamper-evident seal'],
     specs: () => ({ Capacity: '2ml prefilled pod', Nicotine: '20mg/ml nic salt', Battery: '550mAh, USB-C', Puffs: 'Up to 600 per pod', Draw: 'Auto (draw-activated)', Compliance: 'UK TPD, MHRA notified' }),
   },
   'prefilled-pods': {
@@ -54,7 +36,7 @@ const T: Record<string, CatTemplate> = {
   },
   'pod-kits': {
     kind: 'podkit', nicType: 'none', nicotine: 'Hardware', meta: '1000mAh · 2ml · USB-C', packSize: 1,
-    describe: (r) => `${r[3]} A refillable pod kit with adjustable airflow, a side-fill pod and fast USB-C charging. Works with nic salts and freebase liquids, so it suits customers moving on from ready-to-vape kits.`,
+    describe: (r) => `${r[3]} A refillable pod kit with adjustable airflow, a side-fill pod and fast USB-C charging. Works with nic salts and freebase liquids, a great next step if you're moving on from ready-to-vape kits.`,
     highlights: () => ['Adjustable airflow, MTL to restricted DL', 'Side-fill 2ml pod with viewing window', 'Fast USB-C charging', 'Two pods included in the box'],
     specs: () => ({ Battery: '1000mAh internal', Capacity: '2ml refillable pod', Output: '5–25W', Coils: '0.8Ω and 1.2Ω included', Charging: 'USB-C, 1A', Activation: 'Button and draw' }),
   },
@@ -72,8 +54,8 @@ const T: Record<string, CatTemplate> = {
   },
   coils: {
     kind: 'coil', nicType: 'none', nicotine: 'Hardware', meta: '5 pack · mesh', packSize: 5,
-    describe: (r) => `${r[3]} Organic cotton and stainless mesh for even heating and longer life. Sold in retail-ready 5-packs.`,
-    highlights: () => ['5 coils per pack', 'Organic Japanese cotton', 'Kanthal or stainless mesh', 'Retail-ready hang pack'],
+    describe: (r) => `${r[3]} Organic cotton and stainless mesh for even heating and longer life. Sold in packs of five.`,
+    highlights: () => ['5 coils per pack', 'Organic Japanese cotton', 'Kanthal or stainless mesh', 'Recyclable card packaging'],
     specs: (r) => ({ 'Pack size': '5 coils', Resistance: r[0].match(/\d\.\d+Ω/)?.[0] ?? '0.4Ω', Material: 'Stainless mesh', Wick: 'Organic cotton', Range: r[0].includes('0.15') ? '60–80W' : '25–40W' }),
   },
 };
@@ -105,7 +87,7 @@ const rows: Record<string, Row[]> = {
     ['Vaporix Nova 2 Pod Kit: Cosmic Purple', 'vaporix', 'Cosmic Purple', 'Nova 2 in a deep metallic purple.', '#4c1d95', '#c084fc', '#d8b4fe', 14.95, 18.49, 29.99, 4.8, 1210, 520, 4800, 80],
     ['Vaporix Nova 2 Pod Kit: Ice Blue', 'vaporix', 'Ice Blue', 'Nova 2 in frosted ice blue.', '#0e7490', '#67e8f9', '#a5f3fc', 14.95, 18.49, 29.99, 4.7, 980, 14, 3900, 80],
     ['Vaporix Edge Mini Pod Kit: Graphite', 'vaporix', 'Graphite', 'The pocket-sized option at a starter price.', '#111827', '#f472b6', '#f9a8d4', 9.5, 0, 19.99, 4.4, 720, 900, 3100, 150],
-    ['Cloudburst Drift Pro Pod Kit: Sunset', 'cloudburst', 'Sunset', 'A 25W kit with a colour display for customers who want more vapour.', '#ea580c', '#fde047', '#fdba74', 21.5, 0, 39.99, 4.6, 430, 260, 1400, 22, { tags: ['new'] }],
+    ['Cloudburst Drift Pro Pod Kit: Sunset', 'cloudburst', 'Sunset', 'A 25W kit with a colour display, for when you want more vapour.', '#ea580c', '#fde047', '#fdba74', 21.5, 0, 39.99, 4.6, 430, 260, 1400, 22, { tags: ['new'] }],
     ['Kryo Pulse Pod Kit: Frost White', 'kryo', 'Frost White', 'Clean white finish with a leather-feel back panel.', '#e5e7eb', '#38bdf8', '#7dd3fc', 12.75, 0, 24.99, 4.5, 510, 380, 2000, 60],
     ['Vaporix Edge Mini Pod Kit: Rose Gold', 'vaporix', 'Rose Gold', 'The Edge Mini in brushed rose gold.', '#b76e79', '#fde2e4', '#fecdd3', 9.5, 0, 19.99, 4.4, 650, 0, 2800, 150],
   ],
@@ -138,6 +120,8 @@ const rows: Record<string, Row[]> = {
 const NOW = new Date('2026-11-16T12:00:00Z').getTime();
 const slugify = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
 const p2 = (n: number) => Math.round(n * 100);
+/** Scale a retail price by the old trade discount and round to a .49/.99 price point. */
+const wasRetail = (retail: number, cost: number, wasCost: number) => Math.round((retail * wasCost) / cost / 0.5) * 50 - 1;
 
 function ean13(seed: number): string {
   const base = `50${String(6012 + (seed % 900)).padStart(4, '0')}${String(seed).padStart(6, '0')}`.slice(0, 12);
@@ -150,7 +134,7 @@ export const products: Product[] = categories.flatMap((cat) =>
   rows[cat.slug].map((r) => {
     n += 1;
     const t = T[cat.slug];
-    const [name, brand, flavour, , body, accent, liquid, price, was, rrp, rating, reviews, stock, sold, age, extra] = r;
+    const [name, brand, flavour, , body, accent, liquid, cost, wasCost, retail, rating, reviews, stock, sold, age, extra] = r;
     const strength = cat.slug === 'nic-salts' && /Tobacco|Custard/.test(name) ? '10mg' : '20mg';
     const p: Product = {
       id: `v${String(n).padStart(3, '0')}`,
@@ -167,18 +151,19 @@ export const products: Product[] = categories.flatMap((cat) =>
       description: t.describe(r),
       highlights: t.highlights(r),
       specs: { ...t.specs(r), ...(cat.slug === 'nic-salts' ? { Nicotine: `${strength}/ml nic salt` } : {}) },
-      price: p2(price),
-      wasPrice: was && was > price ? p2(was) : undefined,
-      rrp: p2(rrp),
+      price: p2(retail),
+      wasPrice: wasCost && wasCost > cost ? wasRetail(retail, cost, wasCost) : undefined,
+      cost: p2(cost),
       rating,
       reviewCount: reviews,
       stock,
       sold,
-      sku: `VW-${cat.slug.slice(0, 3).toUpperCase()}-${String(2000 + n * 13)}`,
+      sku: `VS-${cat.slug.slice(0, 3).toUpperCase()}-${String(2000 + n * 13)}`,
       barcode: ean13(n * 7919),
       model: { kind: t.kind, body, accent, liquid },
       createdAt: new Date(NOW - age * 86_400_000).toISOString(),
       tags: [],
+      active: true,
       ...extra,
     };
     p.tags = [...(extra?.tags ?? [])];

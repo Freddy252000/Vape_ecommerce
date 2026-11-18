@@ -2,13 +2,13 @@ import { Link } from 'react-router-dom';
 import { BadgeCheck, Clock, ShieldCheck, Truck } from 'lucide-react';
 import { Logo } from './Logo';
 import { NewsletterForm } from './NewsletterForm';
-import { categories } from '@/data/catalog';
+import { categories } from '@/data/taxonomy';
 
 const perks = [
-  { icon: Truck, t: 'Free delivery over £150', b: 'Tracked, age-verified' },
+  { icon: Truck, t: 'Free delivery over £25', b: 'Tracked, ID-checked' },
   { icon: Clock, t: 'Order by 3 pm', b: 'Same-day dispatch' },
   { icon: BadgeCheck, t: 'TPD & MHRA compliant', b: 'Every product notified' },
-  { icon: ShieldCheck, t: 'Trade only, 18+', b: 'Business accounts' },
+  { icon: ShieldCheck, t: 'Adults 18+ only', b: 'Challenge 25 on delivery' },
 ];
 
 export function Footer() {
@@ -20,13 +20,13 @@ export function Footer() {
       <div className="container-x grid gap-10 py-12 lg:grid-cols-[1.4fr_1fr_1fr_1fr]">
         <div className="max-w-sm">
           <Logo />
-          <p className="mb-4 mt-4 text-fg-2">Trade prices on vape hardware and e-liquids for UK and Irish retailers. Get restock alerts and new-flavour drops by email.</p>
+          <p className="mb-4 mt-4 text-fg-2">Vape kits, pods and e-liquids delivered across the UK and Ireland. Get new-flavour drops and offers by email.</p>
           <NewsletterForm />
         </div>
         {[
           { h: 'Shop', l: categories.map((c) => ({ to: `/category/${c.slug}`, t: c.name })) },
-          { h: 'Trade', l: [{ to: '/wholesale-tiers', t: 'Wholesale tiers' }, { to: '/register', t: 'Open a trade account' }, { to: '/orders', t: 'Track orders' }, { to: '/faq', t: 'FAQ' }] },
-          { h: 'Policies', l: [{ to: '/delivery', t: 'Delivery' }, { to: '/returns', t: 'Returns' }, { to: '/terms', t: 'Terms of trade' }, { to: '/privacy', t: 'Privacy' }] },
+          { h: 'Help', l: [{ to: '/deals', t: 'Deals' }, { to: '/register', t: 'Create an account' }, { to: '/orders', t: 'Track orders' }, { to: '/faq', t: 'FAQ' }] },
+          { h: 'Policies', l: [{ to: '/delivery', t: 'Delivery' }, { to: '/returns', t: 'Returns' }, { to: '/terms', t: 'Terms of sale' }, { to: '/privacy', t: 'Privacy' }] },
         ].map((c) => (
           <div key={c.h}>
             <h3 className="mb-3 text-xl">{c.h}</h3>
@@ -35,7 +35,7 @@ export function Footer() {
         ))}
       </div>
       <div className="border-t border-white/10">
-        <p className="container-x py-5 text-sm text-fg-3">© 2026 Vape Wholesale (demo). Not for sale to persons under 18. No real orders or payments are processed. Products shown are fictional.</p>
+        <p className="container-x py-5 text-sm text-fg-3">© 2026 Vape Store (demo). Not for sale to persons under 18. No real orders or payments are processed. Products shown are fictional.</p>
       </div>
     </footer>
   );

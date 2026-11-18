@@ -7,7 +7,8 @@ import { BottomNav } from '@/components/common/BottomNav';
 import { AgeGate } from '@/components/common/AgeGate';
 import { CartDrawer } from '@/components/cart/CartDrawer';
 import { QuickViewModal } from '@/components/product/QuickViewModal';
-import { useCurrentCustomer } from '@/store/authStore';
+import { useAuthStore } from '@/store/authStore';
+import { Skeleton } from '@/components/ui/Misc';
 import { useSessionStore } from '@/store/sessionStore';
 
 export function ScrollToTop() {
@@ -17,8 +18,10 @@ export function ScrollToTop() {
 }
 
 export function RequireAuth({ children }: { children: React.ReactNode }) {
-  const me = useCurrentCustomer();
+  const me = useAuthStore((st) => st.user);
+  const checking = useAuthStore((st) => st.status === 'checking');
   const { pathname } = useLocation();
+  if (checking) return <div className="container-x space-y-4 py-10" aria-busy="true"><Skeleton className="h-12 w-1/3" /><Skeleton className="h-48 w-full" /></div>;
   if (!me) return <Navigate to={`/login?redirect=${encodeURIComponent(pathname)}`} replace />;
   return <>{children}</>;
 }

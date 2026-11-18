@@ -9,8 +9,8 @@ import { useProduct } from '@/hooks/useCatalog';
 import { useCartLine } from '@/features/cart/useCartLine';
 import { useAddToCart } from '@/features/cart/useAddToCart';
 import { modelLabel } from '@/features/products/modelLabel';
-import { getBrand } from '@/data/catalog';
-import { marginPercent } from '@/services/pricing';
+import { getBrand } from '@/data/taxonomy';
+import { dealPercent } from '@/services/pricing';
 import { formatMoney } from '@/utils/money';
 import type { Product } from '@/types';
 
@@ -36,20 +36,20 @@ function Body({ p, close }: { p: Product; close: () => void }) {
         <span className="text-sm font-bold uppercase tracking-wide text-grape-300">{getBrand(p.brandId)?.name}</span>
         <h2 className="mt-1 text-3xl leading-none">{p.name}</h2>
         <div className="mt-2"><Rating value={p.rating} count={p.reviewCount} /></div>
-        <p className="mt-3 font-display text-4xl font-extrabold text-lime">{formatMoney(p.price)} <span className="text-base font-semibold text-fg-3">ex VAT</span></p>
-        <p className="text-sm text-fg-2">RRP {formatMoney(p.rrp)}, {marginPercent(p)}% margin</p>
+        <p className="mt-3 font-display text-4xl font-extrabold text-lime">{formatMoney(p.price)}{p.wasPrice && <span className="ml-2 text-lg font-semibold text-fg-3 line-through">{formatMoney(p.wasPrice)}</span>}</p>
+        {dealPercent(p) > 0 && <p className="text-sm font-semibold text-lime">Save {dealPercent(p)}% while stock lasts</p>}
         <StockBadge stock={p.stock} />
         <p className="mt-3 text-[15px] leading-relaxed text-fg-2">{p.description}</p>
         <div className="mt-auto space-y-2 pt-5">
           {qty === 0 ? (
             <div className="flex gap-2">
-              <button className="btn btn-md btn-grape flex-1" disabled={p.stock <= 0} onClick={() => add(p)}><ShoppingCart size={18} />{p.stock > 0 ? 'Add to order' : 'Out of stock'}</button>
+              <button className="btn btn-md btn-grape flex-1" disabled={p.stock <= 0} onClick={() => add(p)}><ShoppingCart size={18} />{p.stock > 0 ? 'Add to basket' : 'Out of stock'}</button>
               <FavouriteButton product={p} className="h-11 w-11" />
             </div>
           ) : (
             <div className="flex gap-2">
               <Stepper value={qty} max={max} onChange={set} full />
-              <button className="btn btn-md btn-lime h-12 shrink-0" onClick={() => { close(); setCartOpen(true); }}>View cart</button>
+              <button className="btn btn-md btn-lime h-12 shrink-0" onClick={() => { close(); setCartOpen(true); }}>View basket</button>
             </div>
           )}
           <Link to={`/product/${p.id}`} onClick={close} className="link inline-block text-sm">Full details and 3D view</Link>

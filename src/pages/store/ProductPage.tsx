@@ -2,32 +2,32 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { z } from 'zod';
+import type { z } from 'zod';
 import toast from 'react-hot-toast';
 import { AlertTriangle, BadgeCheck, Check, ShoppingCart, Star, Truck, Zap } from 'lucide-react';
-import { useCatalog, useProduct, useProductsByIds } from '@/hooks/useCatalog';
+import { useCatalog, useCatalogLoading, useProduct, useProductsByIds } from '@/hooks/useCatalog';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { relatedProducts } from '@/services/repositories/productRepository';
-import { dealPercent, marginPercent, tierFor, tierUnitPrice } from '@/services/pricing';
+import { dealPercent } from '@/services/pricing';
+import { errorMessage } from '@/services/api/client';
 import { useAddToCart } from '@/features/cart/useAddToCart';
 import { useCartLine } from '@/features/cart/useCartLine';
 import { useProductReviews } from '@/features/reviews/useProductReviews';
 import { modelLabel } from '@/features/products/modelLabel';
 import { useSessionStore } from '@/store/sessionStore';
-import { useReviewStore } from '@/store/reviewStore';
 import { useUiStore } from '@/store/uiStore';
 import { useCurrentCustomer } from '@/store/authStore';
-import { getBrand, getCategory } from '@/data/catalog';
+import { getBrand, getCategory } from '@/data/taxonomy';
 import { NICOTINE_WARNING } from '@/data/content';
-import { SHIPPING_LABELS, TIERS } from '@/constants/pricing';
+import { FREE_SHIPPING_THRESHOLD, MAX_QTY_PER_LINE, SHIPPING_LABELS } from '@/constants/pricing';
+import { reviewSchema } from '@/features/checkout/schemas';
 import { ProductViewer3D } from '@/components/product/ProductViewer3D';
 import { ProductGrid } from '@/components/product/ProductCard';
 import { FavouriteButton } from '@/components/product/FavouriteButton';
-import { Breadcrumbs, Rating, SectionHeader, StockBadge, Stepper } from '@/components/ui/Misc';
+import { Breadcrumbs, Rating, SectionHeader, Skeleton, StockBadge, Stepper } from '@/components/ui/Misc';
 import { TextAreaField, TextField } from '@/components/forms/Field';
 import { formatMoney } from '@/utils/money';
 import { cn, formatDate } from '@/utils/format';
-import { uid } from '@/utils/id';
 import type { Product } from '@/types';
 import NotFoundPage from './NotFoundPage';
 
@@ -40,7 +40,9 @@ export default function ProductPage() {
   const recent = useProductsByIds(useMemo(() => recentIds.filter((x) => x !== id).slice(0, 4), [recentIds, id]));
   const related = useMemo(() => (p ? relatedProducts(all, p) : []), [all, p]);
   useDocumentTitle(p?.name ?? 'Product not found');
+  const loading = useCatalogLoading();
   useEffect(() => { if (p) viewed(p.id); }, [p?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!p && loading) return <div className="container-x grid gap-6 py-8 lg:grid-cols-2"><Skeleton className="aspect-square w-full" /><div className="space-y-4"><Skeleton className="h-12 w-3/4" /><Skeleton className="h-8 w-1/2" /><Skeleton className="h-56 w-full" /></div></div>;
   if (!p) return <NotFoundPage message="We couldn’t find that product. It may have been discontinued." />;
   const cat = getCategory(p.categorySlug);
 
@@ -68,13 +70,11 @@ export default function ProductPage() {
 
 function BuyBox({ p }: { p: Product }) {
   const { qty, set, max } = useCartLine(p);
-  const [pick, setPick] = useState(10);
+  const [pick, setPick] = useState(1);
   const add = useAddToCart();
   const setCartOpen = useUiStore((s) => s.setCartOpen);
   const navigate = useNavigate();
   const out = p.stock <= 0;
-  const shown = qty || pick;
-  const current = tierFor(shown);
   useEffect(() => { setPick((v) => Math.min(Math.max(1, v), Math.max(1, max))); }, [max]);
 
   return (
@@ -87,51 +87,31 @@ function BuyBox({ p }: { p: Product }) {
 
       <div className="panel mt-5 p-4 sm:p-5">
         <div className="flex flex-wrap items-baseline gap-x-3">
-          <span className="font-display text-5xl font-extrabold leading-none text-lime">{formatMoney(tierUnitPrice(p.price, shown))}</span>
-          <span className="text-fg-3">per {p.packSize > 1 ? `${p.packSize}-pack` : 'unit'}, ex VAT</span>
+          <span className="font-display text-5xl font-extrabold leading-none text-lime">{formatMoney(p.price)}</span>
           {p.wasPrice && <span className="text-lg text-fg-3 line-through">{formatMoney(p.wasPrice)}</span>}
+          {dealPercent(p) > 0 && <span className="rounded-md bg-lime/20 px-2 py-0.5 text-sm font-bold text-lime">Save {formatMoney(p.wasPrice! - p.price)}</span>}
         </div>
-        <p className="mt-1 text-sm text-fg-2">RRP {formatMoney(p.rrp)} inc VAT, so <b className="text-fg">{marginPercent({ price: tierUnitPrice(p.price, shown), rrp: p.rrp })}% margin</b> at this tier.</p>
-
-        <table className="mt-4 w-full overflow-hidden rounded-xl text-left text-sm">
-          <caption className="sr-only">Wholesale quantity tiers</caption>
-          <thead className="bg-white/5 text-fg-3"><tr><th className="px-3 py-2 font-semibold">Quantity</th><th className="px-3 py-2 font-semibold">Unit price</th><th className="px-3 py-2 font-semibold">Saving</th></tr></thead>
-          <tbody>
-            {TIERS.map((t, i) => {
-              const active = t.min === current.min;
-              return (
-                <tr key={t.min} className={cn('border-t border-white/5', active && 'bg-lime/15')}>
-                  <td className="px-3 py-2 font-semibold">{t.min}{TIERS[i + 1] ? `–${TIERS[i + 1].min - 1}` : '+'}{active && <span className="ml-2 rounded bg-lime px-1.5 text-[11px] font-bold uppercase text-lime-900">Yours</span>}</td>
-                  <td className="px-3 py-2 font-display text-lg font-bold">{formatMoney(tierUnitPrice(p.price, t.min))}</td>
-                  <td className="px-3 py-2 text-fg-2">{t.off ? `${t.off}% off` : '—'}</td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+        <p className="mt-1 text-sm text-fg-2">{p.packSize > 1 ? `Pack of ${p.packSize}` : 'Single unit'}. Price includes VAT.</p>
 
         <div className="mt-4">
           {qty === 0 ? (
             <>
-              <div className="flex flex-wrap items-center gap-2">
-                <Stepper value={pick} min={1} max={Math.max(1, max)} onChange={setPick} label="Quantity to add" />
-                {[10, 50, 100].map((n) => <button key={n} type="button" disabled={out || n > max} onClick={() => setPick(n)} className={cn('btn btn-sm h-12 border', pick === n ? 'border-lime bg-lime/15 text-lime' : 'border-white/15 text-fg-2')}>{n}</button>)}
-              </div>
+              <Stepper value={pick} min={1} max={Math.max(1, max)} onChange={setPick} label="Quantity to add" />
               <div className="mt-3 grid gap-2 sm:grid-cols-2">
-                <button disabled={out} onClick={() => add(p, pick)} className="btn btn-lg btn-grape"><ShoppingCart size={20} />{out ? 'Out of stock' : `Add ${pick} to order`}</button>
+                <button disabled={out} onClick={() => add(p, pick)} className="btn btn-lg btn-grape"><ShoppingCart size={20} />{out ? 'Out of stock' : 'Add to basket'}</button>
                 <button disabled={out} onClick={() => { if (add(p, pick, { silent: true }).status !== 'out_of_stock') navigate('/checkout'); }} className="btn btn-lg btn-lime"><Zap size={20} fill="currentColor" />Buy now</button>
               </div>
             </>
           ) : (
             <>
-              <p className="mb-2 text-sm font-semibold text-lime">{qty} in your order. Adjust the quantity here.</p>
+              <p className="mb-2 text-sm font-semibold text-lime">{qty} in your basket.</p>
               <div className="grid gap-2 sm:grid-cols-[1fr_auto]">
-                <Stepper value={qty} max={max} onChange={set} full label="Quantity in order" />
-                <button onClick={() => setCartOpen(true)} className="btn btn-lg btn-lime">View cart</button>
+                <Stepper value={qty} max={max} onChange={set} full label="Quantity in basket" />
+                <button onClick={() => setCartOpen(true)} className="btn btn-lg btn-lime">View basket</button>
               </div>
-              <div className="mt-2 flex gap-2">{[10, 50, 100].map((n) => <button key={n} type="button" disabled={qty + n > max} onClick={() => set(qty + n)} className="btn btn-sm btn-outline flex-1">+{n}</button>)}</div>
             </>
           )}
+          <p className="mt-2 text-xs text-fg-3">Limit {MAX_QTY_PER_LINE} per order.</p>
           <FavouriteButton product={p} withLabel className="mt-3 w-full" />
         </div>
       </div>
@@ -139,11 +119,10 @@ function BuyBox({ p }: { p: Product }) {
       <ul className="mt-5 space-y-2">{p.highlights.map((h) => <li key={h} className="flex gap-2.5"><Check size={18} className="mt-0.5 shrink-0 text-lime" />{h}</li>)}</ul>
       <dl className="mt-5 grid grid-cols-2 gap-x-4 gap-y-1.5 text-sm">
         <dt className="text-fg-3">SKU</dt><dd className="font-semibold">{p.sku}</dd>
-        <dt className="text-fg-3">Barcode (EAN-13)</dt><dd className="font-semibold tabular-nums">{p.barcode}</dd>
         <dt className="text-fg-3">Sold as</dt><dd className="font-semibold">{p.packSize > 1 ? `Pack of ${p.packSize}` : 'Single unit'}</dd>
         <dt className="text-fg-3">Nicotine</dt><dd className="font-semibold">{p.nicotine}</dd>
       </dl>
-      <p className="mt-4 flex items-center gap-2 text-sm text-fg-2"><Truck size={17} className="text-lime" />{SHIPPING_LABELS.nextday.name}: {SHIPPING_LABELS.nextday.eta.toLowerCase()}. Free standard delivery over £150 ex VAT.</p>
+      <p className="mt-4 flex items-center gap-2 text-sm text-fg-2"><Truck size={17} className="text-lime" />{SHIPPING_LABELS.nextday.name}: {SHIPPING_LABELS.nextday.eta.toLowerCase()}. Free standard delivery over {formatMoney(FREE_SHIPPING_THRESHOLD)}.</p>
     </div>
   );
 }
@@ -163,14 +142,14 @@ function Details({ p }: { p: Product }) {
             <div className="space-y-3 text-[17px] leading-relaxed text-fg-2">
               <p>{p.description}</p>
               {p.flavour && <p><b className="text-fg">Flavour profile:</b> {p.flavourNotes}</p>}
-              <p>Compliant with UK TPD rules. Sell to adults only and age-verify every customer (Challenge 25 recommended).</p>
+              <p>Compliant with UK TPD rules and notified to the MHRA. For adults 18+ only; ID is checked on delivery.</p>
             </div>
             <div className="panel p-5">
-              <p className="font-display text-xl font-bold uppercase">Why stock it</p>
+              <p className="font-display text-xl font-bold uppercase">Why customers love it</p>
               <ul className="mt-2 space-y-1.5 text-fg-2">
-                <li>{marginPercent(p)}% margin at RRP {formatMoney(p.rrp)}</li>
-                <li>{p.sold.toLocaleString()} units sold to retailers</li>
-                <li>Rated {p.rating.toFixed(1)} by {p.reviewCount.toLocaleString()} stockists</li>
+                <li>Rated {p.rating.toFixed(1)} out of 5 by {p.reviewCount.toLocaleString()} customers</li>
+                <li>{p.sold.toLocaleString()} sold</li>
+                <li>{p.packSize > 1 ? `${p.packSize} per pack` : 'Fast, ID-checked delivery'}</li>
               </ul>
             </div>
           </div>
@@ -188,17 +167,10 @@ function Details({ p }: { p: Product }) {
   );
 }
 
-const reviewSchema = z.object({
-  author: z.string().trim().min(2, 'Enter your name.'),
-  title: z.string().trim().min(3, 'Add a short headline.'),
-  body: z.string().trim().min(15, 'Write at least 15 characters.'),
-  rating: z.number().min(1, 'Choose a star rating.').max(5),
-});
 type RV = z.infer<typeof reviewSchema>;
 
 function Reviews({ p }: { p: Product }) {
-  const { list, dist } = useProductReviews(p.id);
-  const addReview = useReviewStore((s) => s.add);
+  const { list, dist, add: addReview } = useProductReviews(p.id);
   const me = useCurrentCustomer();
   const [open, setOpen] = useState(false);
   const { register, handleSubmit, setValue, watch, reset, formState: { errors } } = useForm<RV>({ resolver: zodResolver(reviewSchema), defaultValues: { author: me?.name ?? '', title: '', body: '', rating: 0 } });
@@ -207,20 +179,20 @@ function Reviews({ p }: { p: Product }) {
     <div className="grid gap-8 lg:grid-cols-[280px_1fr]">
       <div>
         <p className="font-display text-6xl font-extrabold leading-none">{p.rating.toFixed(1)}</p>
-        <p className="mt-1 text-sm text-fg-3">from {p.reviewCount.toLocaleString()} stockist ratings</p>
+        <p className="mt-1 text-sm text-fg-3">from {p.reviewCount.toLocaleString()} customer ratings</p>
         <div className="mt-4 space-y-1.5">{dist.map((d) => <div key={d.star} className="flex items-center gap-2 text-sm"><span className="w-10 text-fg-2">{d.star} star</span><span className="h-2 flex-1 overflow-hidden rounded-full bg-white/10"><span className="block h-full rounded-full bg-amber-400" style={{ width: `${(d.count / total) * 100}%` }} /></span><span className="w-5 text-right text-fg-3">{d.count}</span></div>)}</div>
         <button onClick={() => setOpen((o) => !o)} className="btn btn-md btn-outline mt-5 w-full">{open ? 'Cancel' : 'Write a review'}</button>
       </div>
       <div>
         {open && (
-          <form noValidate onSubmit={handleSubmit((v) => { addReview({ id: uid('r'), productId: p.id, author: v.author, business: me?.company, rating: v.rating, title: v.title, body: v.body, date: new Date().toISOString(), verified: !!me }); toast.success('Review posted'); reset({ author: me?.name ?? '', title: '', body: '', rating: 0 }); setOpen(false); })} className="panel mb-6 space-y-4 p-5">
+          <form noValidate onSubmit={handleSubmit(async (v) => { try { await addReview(v); toast.success('Thanks! Your review is live.'); reset({ author: me?.name ?? '', title: '', body: '', rating: 0 }); setOpen(false); } catch (e) { toast.error(errorMessage(e)); } })} className="panel mb-6 space-y-4 p-5">
             <div>
               <span className="label">Your rating</span>
               <div className="flex gap-1" role="radiogroup" aria-label="Your rating">{[1, 2, 3, 4, 5].map((i) => <button key={i} type="button" role="radio" aria-checked={watch('rating') === i} aria-label={`${i} star${i > 1 ? 's' : ''}`} onClick={() => setValue('rating', i, { shouldValidate: true })}><Star size={28} className={i <= watch('rating') ? 'fill-amber-400 text-amber-400' : 'text-white/25'} /></button>)}</div>
               {errors.rating && <p role="alert" className="mt-1 text-sm text-red-300">{errors.rating.message}</p>}
             </div>
             <div className="grid gap-4 sm:grid-cols-2"><TextField label="Name" {...register('author')} error={errors.author?.message} /><TextField label="Headline" {...register('title')} error={errors.title?.message} /></div>
-            <TextAreaField label="Review" {...register('body')} error={errors.body?.message} placeholder="How does it sell? Any customer feedback?" />
+            <TextAreaField label="Review" {...register('body')} error={errors.body?.message} placeholder="How’s the flavour? How long does it last?" />
             <button className="btn btn-md btn-grape">Post review</button>
           </form>
         )}
@@ -229,7 +201,7 @@ function Reviews({ p }: { p: Product }) {
             <li key={r.id} className="py-4 first:pt-0">
               <div className="flex items-center gap-2"><span className="flex">{[1, 2, 3, 4, 5].map((i) => <Star key={i} size={15} className={i <= r.rating ? 'fill-amber-400 text-amber-400' : 'text-white/20'} />)}</span><b>{r.title}</b></div>
               <p className="mt-1.5 text-fg-2">{r.body}</p>
-              <p className="mt-1.5 flex flex-wrap items-center gap-x-2 text-sm text-fg-3">{r.author}{r.business && `, ${r.business}`}, {formatDate(r.date)}{r.verified && <span className="inline-flex items-center gap-1 font-semibold text-lime"><BadgeCheck size={14} />Verified buyer</span>}</p>
+              <p className="mt-1.5 flex flex-wrap items-center gap-x-2 text-sm text-fg-3">{r.author}, {formatDate(r.date)}{r.verified && <span className="inline-flex items-center gap-1 font-semibold text-lime"><BadgeCheck size={14} />Verified buyer</span>}</p>
             </li>
           ))}
         </ul>

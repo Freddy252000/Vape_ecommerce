@@ -3,77 +3,98 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useForm, type FieldErrors } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import toast from 'react-hot-toast';
-import { Building2, CreditCard, FileText, Landmark, Loader2, Lock, ShoppingCart, Wallet } from 'lucide-react';
-import { checkoutSchema, COUNTRIES, type CheckoutValues } from '@/features/checkout/schemas';
-import { buildOrder } from '@/features/checkout/placeOrder';
+import { CreditCard, Loader2, Lock, ShoppingCart, UserRound, Wallet } from 'lucide-react';
+import { checkoutSchema, COUNTRIES, type CheckoutValues, type OrderRequest } from '@/features/checkout/schemas';
 import { useCartSummary } from '@/features/cart/useCartSummary';
 import { modelLabel } from '@/features/products/modelLabel';
 import { useCartStore } from '@/store/cartStore';
-import { useOrderStore } from '@/store/orderStore';
-import { useInventoryStore } from '@/store/inventoryStore';
-import { useAuthStore, useCurrentCustomer } from '@/store/authStore';
-import { MIN_ORDER, PAYMENT_LABELS, SHIPPING_LABELS, SHIPPING_RATES } from '@/constants/pricing';
+import { useCurrentCustomer, useAuthStore } from '@/store/authStore';
+import { refreshCatalog } from '@/store/catalogStore';
+import { useCatalogLoading } from '@/hooks/useCatalog';
+import { api, ApiError, applyFieldErrors, errorMessage } from '@/services/api/client';
+import { PAYMENT_LABELS, SHIPPING_LABELS, SHIPPING_RATES } from '@/constants/pricing';
 import { CheckboxField, SelectField, TextField } from '@/components/forms/Field';
 import { CouponForm, TotalsTable } from '@/components/cart/CartBits';
 import { ModelImage } from '@/components/product/ModelImage';
-import { Breadcrumbs, EmptyState } from '@/components/ui/Misc';
+import { Breadcrumbs, EmptyState, Skeleton } from '@/components/ui/Misc';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { formatMoney } from '@/utils/money';
-import { cn } from '@/utils/format';
-import type { PaymentMethod } from '@/types';
+import { cn, plural } from '@/utils/format';
+import type { Order, PaymentMethod } from '@/types';
 
 const PAY: { v: PaymentMethod; icon: typeof CreditCard; note: string }[] = [
   { v: 'card', icon: CreditCard, note: 'Simulated. Use test card 4242 4242 4242 4242.' },
-  { v: 'invoice', icon: FileText, note: '30-day terms for approved accounts (demo).' },
-  { v: 'bank', icon: Landmark, note: 'Dispatched once funds clear (demo).' },
   { v: 'paypal', icon: Wallet, note: 'Approved instantly (demo).' },
 ];
+const FIELDS = ['fullName', 'email', 'phone', 'line1', 'city', 'county', 'postcode', 'country', 'shippingMethod', 'paymentMethod', 'ageConfirm'] as const;
 
 export default function CheckoutPage() {
   useDocumentTitle('Checkout');
   const navigate = useNavigate();
   const me = useCurrentCustomer();
-  const saveAddress = useAuthStore((s) => s.saveAddress);
-  const addOrder = useOrderStore((s) => s.add);
-  const commit = useInventoryStore((s) => s.commit);
+  const authChecking = useAuthStore((s) => s.status === 'checking');
+  const catalogLoading = useCatalogLoading();
+  const hasItems = useCartStore((s) => s.items.length > 0);
+  if ((catalogLoading && hasItems) || authChecking) return <div className="container-x space-y-4 py-8"><Skeleton className="h-12 w-1/3" /><Skeleton className="h-96 w-full" /></div>;
+  return <CheckoutForm key={me?.id ?? 'guest'} navigate={navigate} />;
+}
+
+function CheckoutForm({ navigate }: { navigate: ReturnType<typeof useNavigate> }) {
+  const me = useCurrentCustomer();
   const clearCart = useCartStore((s) => s.clear);
+  const setCoupon = useCartStore((s) => s.setCoupon);
+  const items = useCartStore((s) => s.items);
   const [placing, setPlacing] = useState(false);
   const def = me?.addresses.find((a) => a.isDefault) ?? me?.addresses[0];
   const [addrId, setAddrId] = useState(def?.id ?? 'new');
-  const { register, handleSubmit, watch, setValue, formState: { errors } } = useForm<CheckoutValues>({
+  const { register, handleSubmit, watch, setValue, setError, formState: { errors } } = useForm<CheckoutValues>({
     resolver: zodResolver(checkoutSchema),
     defaultValues: {
-      fullName: def?.fullName ?? me?.name ?? '', company: def?.company ?? me?.company ?? '', email: me?.email ?? '', phone: def?.phone ?? me?.phone ?? '',
+      fullName: def?.fullName ?? me?.name ?? '', email: me?.email ?? '', phone: def?.phone ?? me?.phone ?? '',
       line1: def?.line1 ?? '', city: def?.city ?? '', county: def?.county ?? '', postcode: def?.postcode ?? '', country: (def?.country as CheckoutValues['country']) ?? 'United Kingdom',
-      poNumber: '', shippingMethod: 'standard', paymentMethod: 'card', cardName: '', cardNumber: '', cardExpiry: '', cardCvc: '', saveAddress: !!me && !def,
+      shippingMethod: 'standard', paymentMethod: 'card', cardName: '', cardNumber: '', cardExpiry: '', cardCvc: '', saveAddress: !!me && !def,
     },
   });
   const shippingMethod = watch('shippingMethod');
   const paymentMethod = watch('paymentMethod');
-  const { lines, totals, coupon, count, stockIssues, belowMinimum } = useCartSummary(shippingMethod);
+  const { lines, totals, coupon, count, stockIssues } = useCartSummary(shippingMethod);
   const std = useCartSummary('standard').totals;
 
   useEffect(() => {
     if (!me || addrId === 'new') return;
     const a = me.addresses.find((x) => x.id === addrId);
     if (!a) return;
-    setValue('fullName', a.fullName); setValue('company', a.company ?? me.company); setValue('phone', a.phone);
+    setValue('fullName', a.fullName); setValue('phone', a.phone);
     setValue('line1', a.line1); setValue('city', a.city); setValue('county', a.county); setValue('postcode', a.postcode); setValue('country', a.country as CheckoutValues['country']);
   }, [addrId]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (!lines.length) return <div className="container-x py-8"><EmptyState page icon={<ShoppingCart size={34} />} title="Nothing to check out" body="Your order is empty. Add products, then come back here." action={<Link to="/shop" className="btn btn-md btn-grape">Browse products</Link>} /></div>;
+  if (!lines.length) return <div className="container-x py-8"><EmptyState page icon={<ShoppingCart size={34} />} title="Nothing to check out" body="Your basket is empty. Add products, then come back here." action={<Link to="/shop" className="btn btn-md btn-grape">Browse products</Link>} /></div>;
 
   const onSubmit = async (v: CheckoutValues) => {
-    const r = buildOrder(lines, v, coupon, me?.id ?? null);
-    if (!r.ok) { toast.error(r.error); return; }
+    // The full card number never leaves the browser; only the last 4 digits go to the server for the receipt.
+    const { cardName: _n, cardNumber, cardExpiry: _e, cardCvc: _c, ...rest } = v;
+    const body: OrderRequest = {
+      ...rest,
+      saveAddress: !!me && addrId === 'new' && !!v.saveAddress,
+      items: items.filter((i) => lines.some((l) => l.product.id === i.productId)),
+      couponCode: coupon?.code ?? null,
+      cardLast4: v.paymentMethod === 'card' ? (cardNumber ?? '').replace(/\D/g, '').slice(-4) : undefined,
+    };
     setPlacing(true);
-    await new Promise((res) => setTimeout(res, 1000));
-    addOrder(r.order);
-    commit(r.order.lines);
-    if (me && v.saveAddress && addrId === 'new') saveAddress({ label: 'Shop', fullName: v.fullName, company: v.company, phone: v.phone, line1: v.line1, city: v.city, county: v.county ?? '', postcode: v.postcode.toUpperCase(), country: v.country, isDefault: !def });
-    navigate(`/order-confirmation/${r.order.id}`, { replace: true });
-    clearCart();
-    toast.success('Order placed');
+    try {
+      const { order } = await api.post<{ order: Order }>('/orders', body);
+      clearCart();
+      void refreshCatalog();
+      if (body.saveAddress) void useAuthStore.getState().init();
+      navigate(`/order-confirmation/${order.id}?key=${order.accessKey}`, { replace: true });
+      toast.success('Order placed');
+    } catch (e) {
+      if (e instanceof ApiError && e.fields?.couponCode) setCoupon(null);
+      if (e instanceof ApiError && e.status === 409) void refreshCatalog();
+      applyFieldErrors(e, setError as never, FIELDS);
+      toast.error(errorMessage(e));
+      setPlacing(false);
+    }
   };
   const onInvalid = (e: FieldErrors<CheckoutValues>) => { toast.error('Some details need fixing.'); document.getElementById(`f-${Object.keys(e)[0]}`)?.focus(); };
   const Section = ({ n, t, children }: { n: number; t: string; children: React.ReactNode }) => (
@@ -82,18 +103,16 @@ export default function CheckoutPage() {
 
   return (
     <div className="container-x py-6">
-      <Breadcrumbs items={[{ label: 'Cart', to: '/cart' }, { label: 'Checkout' }]} />
+      <Breadcrumbs items={[{ label: 'Basket', to: '/cart' }, { label: 'Checkout' }]} />
       <h1 className="mb-6 text-5xl">Checkout</h1>
       <form noValidate onSubmit={handleSubmit(onSubmit, onInvalid)} className="grid gap-6 lg:grid-cols-[1fr_420px]">
         <div className="space-y-5">
-          {!me && <p className="panel flex items-center gap-3 p-4"><Building2 className="shrink-0 text-lime" />Checking out as a guest. <Link to="/login?redirect=/checkout" className="link">Sign in</Link> to use saved addresses and order history.</p>}
-          {Section({ n: 1, t: 'Business & contact', children: (
+          {!me && <p className="panel flex items-center gap-3 p-4"><UserRound className="shrink-0 text-lime" />Checking out as a guest. <Link to="/login?redirect=/checkout" className="link">Sign in</Link> to use saved addresses and track orders.</p>}
+          {Section({ n: 1, t: 'Your details', children: (
             <div className="grid gap-4 sm:grid-cols-2">
-              <TextField label="Business name" autoComplete="organization" {...register('company')} error={errors.company?.message} />
-              <TextField label="Contact name" autoComplete="name" {...register('fullName')} error={errors.fullName?.message} />
-              <TextField label="Email" type="email" autoComplete="email" {...register('email')} error={errors.email?.message} />
-              <TextField label="Phone" type="tel" autoComplete="tel" {...register('phone')} error={errors.phone?.message} />
-              <TextField label="PO reference (optional)" className="sm:col-span-2" {...register('poNumber')} error={errors.poNumber?.message} hint="Printed on your invoice and delivery note." />
+              <TextField label="Full name" autoComplete="name" className="sm:col-span-2" {...register('fullName')} error={errors.fullName?.message} />
+              <TextField label="Email" type="email" autoComplete="email" {...register('email')} error={errors.email?.message} hint="We’ll send your receipt here." />
+              <TextField label="Phone" type="tel" autoComplete="tel" {...register('phone')} error={errors.phone?.message} hint="For the courier." />
             </div>
           ) })}
           {Section({ n: 2, t: 'Delivery address', children: (
@@ -118,7 +137,7 @@ export default function CheckoutPage() {
                 <TextField label="Postcode" autoComplete="postal-code" className="sm:col-span-2" {...register('postcode')} error={errors.postcode?.message} />
                 <SelectField label="Country" className="sm:col-span-3" options={COUNTRIES} {...register('country')} />
               </div>
-              {me && addrId === 'new' && <CheckboxField className="mt-4" label="Save this address to my trade account" {...register('saveAddress')} />}
+              {me && addrId === 'new' && <CheckboxField className="mt-4" label="Save this address to my account" {...register('saveAddress')} />}
             </>
           ) })}
           {Section({ n: 3, t: 'Delivery', children: (
@@ -128,7 +147,7 @@ export default function CheckoutPage() {
                 return (
                   <label key={m} className={cn('flex cursor-pointer gap-3 rounded-xl border-2 p-4', shippingMethod === m ? 'border-lime bg-lime/10' : 'border-white/10')}>
                     <input type="radio" value={m} {...register('shippingMethod')} className="mt-1 h-[18px] w-[18px] accent-lime" />
-                    <span className="flex-1"><span className="flex justify-between font-semibold"><span>{SHIPPING_LABELS[m].name}</span><span>{price === 0 ? 'Free' : formatMoney(price)}</span></span><span className="text-sm text-fg-2">{SHIPPING_LABELS[m].eta}. Age-verified on delivery.</span></span>
+                    <span className="flex-1"><span className="flex justify-between font-semibold"><span>{SHIPPING_LABELS[m].name}</span><span>{price === 0 ? 'Free' : formatMoney(price)}</span></span><span className="text-sm text-fg-2">{SHIPPING_LABELS[m].eta}. ID checked on delivery.</span></span>
                   </label>
                 );
               })}
@@ -151,7 +170,7 @@ export default function CheckoutPage() {
                   <TextField label="Test card number" inputMode="numeric" autoComplete="off" placeholder="4242 4242 4242 4242" className="sm:col-span-2" {...register('cardNumber')} error={errors.cardNumber?.message} />
                   <TextField label="Expiry" placeholder="MM/YY" autoComplete="off" {...register('cardExpiry')} error={errors.cardExpiry?.message} />
                   <TextField label="CVC" inputMode="numeric" autoComplete="off" placeholder="123" {...register('cardCvc')} error={errors.cardCvc?.message} />
-                  <button type="button" onClick={() => { setValue('cardName', watch('fullName') || 'Test Trader'); setValue('cardNumber', '4242 4242 4242 4242'); setValue('cardExpiry', '12/30'); setValue('cardCvc', '123'); }} className="link justify-self-start text-sm sm:col-span-4">Fill in test card</button>
+                  <button type="button" onClick={() => { setValue('cardName', watch('fullName') || 'Test Shopper'); setValue('cardNumber', '4242 4242 4242 4242'); setValue('cardExpiry', '12/30'); setValue('cardCvc', '123'); }} className="link justify-self-start text-sm sm:col-span-4">Fill in test card</button>
                 </div>
               )}
             </>
@@ -171,13 +190,12 @@ export default function CheckoutPage() {
             </ul>
             <CouponForm subtotal={totals.subtotal} />
             <TotalsTable totals={totals} couponCode={coupon?.code} shippingLabel={SHIPPING_LABELS[shippingMethod].name} />
-            <CheckboxField label="I confirm I am 18 or over and buying these products for resale." {...register('ageConfirm')} error={errors.ageConfirm?.message} />
-            {belowMinimum && <p role="alert" className="rounded-xl bg-amber-400/15 p-3 text-sm font-semibold text-amber-100">Minimum order is {formatMoney(MIN_ORDER)} ex VAT. <Link to="/shop" className="underline">Add more stock</Link>.</p>}
-            {stockIssues.length > 0 && <p role="alert" className="rounded-xl bg-red-500/15 p-3 text-sm font-semibold text-red-200">Some lines exceed stock. <Link to="/cart" className="underline">Update your order</Link>.</p>}
-            <button disabled={placing || stockIssues.length > 0 || belowMinimum} className="btn btn-lg btn-lime w-full">
-              {placing ? <><Loader2 size={18} className="animate-spin" />Placing order…</> : <><Lock size={18} />Place order, {formatMoney(totals.total)}</>}
+            <CheckboxField label="I confirm I am 18 or over. I understand ID may be checked on delivery." {...register('ageConfirm')} error={errors.ageConfirm?.message} />
+            {stockIssues.length > 0 && <p role="alert" className="rounded-xl bg-red-500/15 p-3 text-sm font-semibold text-red-200">Some items exceed stock. <Link to="/cart" className="underline">Update your basket</Link>.</p>}
+            <button disabled={placing || stockIssues.length > 0} className="btn btn-lg btn-lime w-full">
+              {placing ? <><Loader2 size={18} className="animate-spin" />Placing order…</> : <><Lock size={18} />Pay {formatMoney(totals.total)}</>}
             </button>
-            <p className="text-center text-xs text-fg-3">{count} units. Prices ex VAT; VAT added at 20%. <Link to="/terms" className="underline">Terms of trade</Link></p>
+            <p className="text-center text-xs text-fg-3">{plural(count, 'item')}. Prices include VAT. <Link to="/terms" className="underline">Terms of sale</Link></p>
           </div>
         </aside>
       </form>

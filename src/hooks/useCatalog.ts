@@ -1,12 +1,12 @@
 import { useMemo } from 'react';
-import { useInventoryStore } from '@/store/inventoryStore';
-import { withStock } from '@/services/repositories/productRepository';
+import { useCatalogStore } from '@/store/catalogStore';
 import type { Product } from '@/types';
 
 export function useCatalog(): Product[] {
-  const purchased = useInventoryStore((s) => s.purchased);
-  return useMemo(() => withStock(purchased), [purchased]);
+  return useCatalogStore((s) => s.products);
 }
+export const useCatalogStatus = () => useCatalogStore((s) => s.status);
+export const useCatalogLoading = () => useCatalogStore((s) => s.status === 'idle' || s.status === 'loading');
 export function useProductMap() {
   const all = useCatalog();
   return useMemo(() => new Map(all.map((p) => [p.id, p])), [all]);

@@ -1,10 +1,9 @@
 import { Link } from 'react-router-dom';
-import { Crown, Eye, ShoppingCart, Sparkles, Star, Tag, Zap } from 'lucide-react';
+import { Crown, Eye, ShoppingCart, Sparkles, Star, Zap } from 'lucide-react';
 import { ModelImage } from './ModelImage';
 import { FavouriteButton } from './FavouriteButton';
 import { Skeleton, StockBadge, Stepper } from '@/components/ui/Misc';
 import { badgeFor } from '@/services/repositories/productRepository';
-import { marginPercent, tierUnitPrice } from '@/services/pricing';
 import { modelLabel } from '@/features/products/modelLabel';
 import { useCartLine } from '@/features/cart/useCartLine';
 import { useAddToCart } from '@/features/cart/useAddToCart';
@@ -52,26 +51,22 @@ export function ProductCard({ product }: { product: Product }) {
         {product.flavour && <p className="mt-0.5 truncate font-display text-[15px] font-bold uppercase tracking-wide text-blue-600">{product.flavour}</p>}
         <p className="mt-0.5 text-xs font-medium uppercase tracking-wide text-card-mute">{product.meta}</p>
 
-        <div className="mt-2 flex">
-          <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-md bg-lime/30 px-1.5 py-0.5 font-display text-[12px] font-bold uppercase tracking-wide text-lime-700 sm:px-2 sm:text-[13px]"><Tag size={12} />Wholesale price</span>
-        </div>
-        <div className="mt-1 flex flex-wrap items-baseline gap-x-2">
+        <div className="mt-2 flex flex-wrap items-baseline gap-x-2">
           <span className="font-display text-[30px] font-extrabold leading-none text-price">{formatMoney(product.price)}</span>
           {product.wasPrice ? <span className="text-base font-semibold text-card-mute line-through">{formatMoney(product.wasPrice)}</span>
-            : <span className="text-sm font-semibold text-card-mute"><span className="line-through">{formatMoney(product.rrp)}</span> RRP</span>}
+            : null}
         </div>
-        <p className="mt-1 text-xs text-card-mute">ex VAT. 10+ {formatMoney(tierUnitPrice(product.price, 10))}. <b className="text-card-ink">{marginPercent(product)}% margin</b></p>
         <div className="mt-1"><StockBadge stock={product.stock} light /></div>
 
         <div className="mt-auto pt-3">
           {qty === 0 ? (
             <button type="button" disabled={out} onClick={() => addToCart(product)} className="btn btn-md btn-grape w-full">
-              <ShoppingCart size={18} />{out ? 'Out of stock' : 'Add to order'}
+              <ShoppingCart size={18} />{out ? 'Out of stock' : 'Add to basket'}
             </button>
           ) : (
-            <div className="flex flex-col gap-2 xl:flex-row">
+            <div className="flex flex-col gap-2">
               <Stepper value={qty} max={max} onChange={set} size="sm" tone="light" full label={`Quantity of ${product.flavour ?? product.name}`} />
-              <button type="button" onClick={() => setCartOpen(true)} className="btn btn-sm btn-lime h-10 shrink-0">View cart</button>
+              <button type="button" onClick={() => setCartOpen(true)} className="btn btn-sm btn-lime h-10 w-full">View basket</button>
             </div>
           )}
         </div>

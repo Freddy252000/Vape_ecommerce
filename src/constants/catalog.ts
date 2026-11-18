@@ -5,7 +5,6 @@ export const SORT_OPTIONS = [
   { value: 'newest', label: 'Newest' },
   { value: 'price-asc', label: 'Price: low to high' },
   { value: 'price-desc', label: 'Price: high to low' },
-  { value: 'margin', label: 'Highest margin' },
   { value: 'rating', label: 'Top rated' },
 ] as const;
 export type SortValue = (typeof SORT_OPTIONS)[number]['value'];

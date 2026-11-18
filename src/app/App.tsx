@@ -1,11 +1,21 @@
-import { RouterProvider, createBrowserRouter, createMemoryRouter } from 'react-router-dom';
+import { useEffect } from 'react';
+import { RouterProvider, createBrowserRouter } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
 import { routes } from './routes';
 import { ConfirmHost } from '@/components/ui/ConfirmHost';
+import { useCatalogStore } from '@/store/catalogStore';
+import { useAuthStore } from '@/store/authStore';
 
-const router = import.meta.env.MODE === 'preview' ? createMemoryRouter(routes) : createBrowserRouter(routes);
+const router = createBrowserRouter(routes);
 
 export default function App() {
+  useEffect(() => {
+    void useCatalogStore.getState().load();
+    // Wait for the saved token to be read from localStorage before verifying it with the server.
+    const auth = useAuthStore.persist;
+    if (auth.hasHydrated()) void useAuthStore.getState().init();
+    else return auth.onFinishHydration(() => void useAuthStore.getState().init());
+  }, []);
   return (
     <>
       <RouterProvider router={router} />

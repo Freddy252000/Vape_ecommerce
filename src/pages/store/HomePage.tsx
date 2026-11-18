@@ -1,13 +1,13 @@
 import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import { ChevronRight, LineChart, ShieldCheck, Sparkles, Truck, Zap, Layers3 } from 'lucide-react';
-import { useCatalog } from '@/hooks/useCatalog';
+import { BadgePercent, ChevronRight, ShieldCheck, Sparkles, Truck, Zap, Layers3 } from 'lucide-react';
+import { useCatalog, useCatalogLoading } from '@/hooks/useCatalog';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
-import { useSimulatedLoading } from '@/hooks/useSimulatedLoading';
 import { categoryCounts, sortProducts } from '@/services/repositories/productRepository';
 import { dealPercent } from '@/services/pricing';
-import { brands, categories } from '@/data/catalog';
-import { TIERS } from '@/constants/pricing';
+import { brands, categories } from '@/data/taxonomy';
+import { FREE_SHIPPING_THRESHOLD } from '@/constants/pricing';
+import { formatMoney } from '@/utils/money';
 import { Logo } from '@/components/common/Logo';
 import { Mascot3D } from '@/components/common/Mascot3D';
 import { ModelImage } from '@/components/product/ModelImage';
@@ -17,7 +17,7 @@ import { SectionHeader } from '@/components/ui/Misc';
 export default function HomePage() {
   useDocumentTitle('');
   const all = useCatalog();
-  const loading = useSimulatedLoading('home', 300);
+  const loading = useCatalogLoading();
   const counts = useMemo(() => categoryCounts(all), [all]);
   const featured = useMemo(() => all.filter((p) => p.tags.length).slice(0, 8), [all]);
   const best = useMemo(() => sortProducts(all, 'best-selling').slice(0, 4), [all]);
@@ -32,20 +32,20 @@ export default function HomePage() {
         <div className="flex items-center gap-2 sm:grid sm:grid-cols-[1.1fr_1fr] sm:items-center">
           <div className="relative z-10 min-w-0 flex-1 animate-rise">
             <Logo size="lg" />
-            <p className="mt-2 hidden font-display text-lg font-bold uppercase tracking-wide sm:block">Bigger orders. Better prices. More profit.</p>
-            <p className="mt-4 hidden max-w-md text-lg text-fg-2 sm:block">Trade prices on ready-to-vape kits, prefilled pods, pod kits, nic salts, shortfills and coils. Quantity tiers apply automatically.</p>
+            <p className="mt-2 hidden font-display text-lg font-bold uppercase tracking-wide sm:block">Big flavour. Fair prices. Fast delivery.</p>
+            <p className="mt-4 hidden max-w-md text-lg text-fg-2 sm:block">Ready-to-vape kits, prefilled pods, pod kits, nic salts, shortfills and coils. Free UK delivery over £25, next-day if you order by 3 pm.</p>
           </div>
           <div className="h-32 w-36 shrink-0 sm:h-[340px] sm:w-full lg:h-[400px]"><Mascot3D className="h-full w-full" /></div>
         </div>
-        <p className="mt-1 font-display text-[15px] font-bold uppercase tracking-wide sm:hidden">Bigger orders. Better prices. More profit.</p>
+        <p className="mt-1 font-display text-[15px] font-bold uppercase tracking-wide sm:hidden">Big flavour. Fair prices. Fast delivery.</p>
       </section>
 
-      <Link to="/wholesale-tiers" className="panel-glow mt-4 flex flex-col gap-3 p-4 transition-transform hover:-translate-y-0.5 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+      <Link to="/deals" className="panel-glow mt-4 flex flex-col gap-3 p-4 transition-transform hover:-translate-y-0.5 sm:flex-row sm:items-center sm:justify-between sm:p-5">
         <div>
-          <p className="font-display text-[28px] font-extrabold uppercase leading-none sm:text-4xl">Wholesale pricing</p>
-          <p className="mt-1 font-display text-lg font-bold uppercase tracking-wide text-fg-2">For retailers & businesses</p>
+          <p className="font-display text-[28px] font-extrabold uppercase leading-none sm:text-4xl">This week’s deals</p>
+          <p className="mt-1 font-display text-lg font-bold uppercase tracking-wide text-fg-2">Up to 20% off kits, pods & liquids</p>
         </div>
-        <span className="btn btn-lg btn-lime h-auto min-h-[52px] w-full whitespace-normal py-2 text-[17px] sm:w-auto sm:text-[19px]"><Zap size={20} fill="currentColor" />Save more. Stock more.</span>
+        <span className="btn btn-lg btn-lime h-auto min-h-[52px] w-full whitespace-normal py-2 text-[17px] sm:w-auto sm:text-[19px]"><Zap size={20} fill="currentColor" />Shop the deals</span>
       </Link>
 
       <section className="mt-8" aria-labelledby="cat-h">
@@ -68,29 +68,29 @@ export default function HomePage() {
         <ProductGrid products={featured} loading={loading} />
       </section>
 
-      <Link to="/wholesale-tiers" className="mt-8 flex flex-col gap-4 overflow-hidden rounded-2xl border border-grape-400/40 bg-gradient-to-r from-blue-700/70 via-grape-700/70 to-grape-600/60 p-4 shadow-glow sm:flex-row sm:items-center sm:p-5">
-        <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-night-900 ring-2 ring-cyan-400/60"><LineChart size={30} className="text-lime" /></span>
+      <Link to="/register" className="mt-8 flex flex-col gap-4 overflow-hidden rounded-2xl border border-grape-400/40 bg-gradient-to-r from-blue-700/70 via-grape-700/70 to-grape-600/60 p-4 shadow-glow sm:flex-row sm:items-center sm:p-5">
+        <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-night-900 ring-2 ring-cyan-400/60"><BadgePercent size={30} className="text-lime" /></span>
         <div className="flex-1">
-          <p className="font-display text-3xl font-extrabold uppercase leading-none">Order more. Save more!</p>
-          <p className="mt-1 text-fg-2">Tiered discounts on every product: {TIERS.slice(1).map((t) => `${t.off}% off at ${t.min}+`).join(', ')}.</p>
+          <p className="font-display text-3xl font-extrabold uppercase leading-none">10% off your first order</p>
+          <p className="mt-1 text-fg-2">Create an account and use code <b className="text-fg">WELCOME10</b> at checkout. Free delivery over {formatMoney(FREE_SHIPPING_THRESHOLD)}.</p>
         </div>
-        <span className="btn btn-lg btn-lime h-auto min-h-[52px] self-start whitespace-normal py-2 text-left sm:self-auto">View wholesale tiers<ChevronRight size={20} /></span>
+        <span className="btn btn-lg btn-lime h-auto min-h-[52px] self-start whitespace-normal py-2 text-left sm:self-auto">Create an account<ChevronRight size={20} /></span>
       </Link>
 
-      <section className="mt-10"><SectionHeader title="Best sellers" sub="Ranked by units shipped this year" action={viewAll('/shop?sort=best-selling')} /><ProductGrid products={best} loading={loading} skeletons={4} /></section>
-      {deals.length > 0 && <section className="mt-10"><SectionHeader title="This week’s deals" sub="Reduced trade prices while stock lasts" action={viewAll('/deals')} /><ProductGrid products={deals} loading={loading} skeletons={4} /></section>}
+      <section className="mt-10"><SectionHeader title="Best sellers" sub="What everyone’s buying right now" action={viewAll('/shop?sort=best-selling')} /><ProductGrid products={best} loading={loading} skeletons={4} /></section>
+      {deals.length > 0 && <section className="mt-10"><SectionHeader title="This week’s deals" sub="Reduced prices while stock lasts" action={viewAll('/deals')} /><ProductGrid products={deals} loading={loading} skeletons={4} /></section>}
       <section className="mt-10"><SectionHeader title="New arrivals" sub="Fresh flavours and kits" action={viewAll('/shop?sort=newest')} /><ProductGrid products={fresh} loading={loading} skeletons={4} /></section>
 
-      <section className="mt-12 grid gap-3 sm:grid-cols-3" aria-label="Why trade with us">
+      <section className="mt-12 grid gap-3 sm:grid-cols-3" aria-label="Why shop with us">
         {[
-          { i: Truck, t: 'Same-day dispatch', b: 'Order by 3 pm for next-day delivery to your shop.' },
+          { i: Truck, t: 'Next-day delivery', b: 'Order by 3 pm. ID-checked on the doorstep.' },
           { i: ShieldCheck, t: 'Compliant stock only', b: 'TPD-compliant, MHRA-notified. No single-use disposables.' },
           { i: Layers3, t: 'Rotate in 3D', b: 'Inspect every product from every angle before you buy.' },
         ].map(({ i: I, t, b }) => <div key={t} className="panel p-5"><I className="text-lime" size={26} /><p className="mt-3 font-display text-2xl font-extrabold uppercase leading-none">{t}</p><p className="mt-1.5 text-fg-2">{b}</p></div>)}
       </section>
 
       <section className="mt-12" aria-labelledby="br-h">
-        <h2 id="br-h" className="h-section mb-4">Brands we stock</h2>
+        <h2 id="br-h" className="h-section mb-4">Shop by brand</h2>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           {brands.map((b) => <Link key={b.id} to={`/shop?brand=${b.id}`} className="panel px-4 py-5 text-center hover:border-grape-400/60"><span className="block font-display text-2xl font-black italic uppercase">{b.name}</span><span className="text-xs text-fg-3">{b.tagline}</span></Link>)}
         </div>

@@ -7,8 +7,8 @@ export function useAddToCart() {
   return (p: Product, qty = 1, opts: { silent?: boolean } = {}) => {
     const r = add(p.id, qty, p.stock);
     if (r.status === 'out_of_stock') toast.error(`${p.name} is out of stock.`);
-    else if (r.status === 'clamped') toast(`Only ${p.stock.toLocaleString()} in stock. Your basket has the maximum (${r.quantity}).`, { icon: '⚠️', id: `max-${p.id}` });
-    else if (!opts.silent) toast.success(`${qty > 1 ? `${qty} × ` : ''}${p.flavour ?? p.name} added to order`, { id: `add-${p.id}` });
+    else if (r.status === 'clamped') toast(`You can buy up to ${r.quantity} of this item.`, { icon: '⚠️', id: `max-${p.id}` });
+    else if (!opts.silent) toast.success(`${qty > 1 ? `${qty} × ` : ''}${p.flavour ?? p.name} added to basket`, { id: `add-${p.id}` });
     return r;
   };
 }

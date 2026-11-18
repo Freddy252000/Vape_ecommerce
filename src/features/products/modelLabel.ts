@@ -1,6 +1,6 @@
 import type { ModelLabel } from '@/three/models';
 import type { Product } from '@/types';
-import { getBrand } from '@/data/catalog';
+import { getBrand } from '@/data/taxonomy';
 
 export function modelLabel(p: Product): ModelLabel {
   const brand = getBrand(p.brandId)?.name ?? '';

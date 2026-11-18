@@ -30,7 +30,7 @@ export function SearchBox({ className, onDone }: { className?: string; onDone?: 
     return [
       ...s.categories.map((c) => ({ key: c.slug, label: c.name, sub: 'Category', to: `/category/${c.slug}` })),
       ...s.brands.map((b) => ({ key: b.id, label: b.name, sub: 'Brand', to: `/shop?brand=${b.id}` })),
-      ...s.products.map((p) => ({ key: p.id, label: p.name, sub: `${formatMoney(p.price)} ex VAT`, to: `/product/${p.id}`, product: p })),
+      ...s.products.map((p) => ({ key: p.id, label: p.name, sub: formatMoney(p.price), to: `/product/${p.id}`, product: p })),
     ];
   }, [all, q]);
   const go = (to: string) => { setOpen(false); setActive(-1); navigate(to); onDone?.(); };

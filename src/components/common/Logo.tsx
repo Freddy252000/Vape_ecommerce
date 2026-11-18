@@ -1,16 +1,16 @@
 import { Link } from 'react-router-dom';
 import { cn } from '@/utils/format';
 
-/** Wordmark: italic gradient VAPE over a winged WHOLESALE line, as in the reference design. */
+/** Wordmark: italic gradient VAPE over a winged STORE line. */
 export function Logo({ size = 'sm', tagline }: { size?: 'sm' | 'lg'; tagline?: boolean }) {
   const lg = size === 'lg';
   return (
-    <Link to="/" className="inline-flex shrink-0 flex-col items-start leading-none" aria-label="Vape Wholesale home">
+    <Link to="/" className="inline-flex shrink-0 flex-col items-start leading-none" aria-label="Vape Store home">
       <span className={cn('text-gradient font-display font-black italic tracking-tight drop-shadow-[0_3px_0_rgba(59,7,100,.6)]', lg ? 'text-[60px] min-[380px]:text-[68px] sm:text-[92px]' : 'text-[34px]')} style={{ WebkitTextStroke: lg ? '1.5px rgba(255,255,255,.35)' : '0.6px rgba(255,255,255,.35)' }}>VAPE</span>
       <span className={cn('flex items-center font-display font-bold tracking-[.32em] text-white', lg ? '-mt-1 gap-2 text-[17px] min-[380px]:text-[19px] sm:gap-3 sm:text-[28px]' : '-mt-0.5 gap-1.5 text-[11px]')}>
-        <Wing flip={false} lg={lg} />WHOLESALE<Wing flip lg={lg} />
+        <Wing flip={false} lg={lg} />STORE<Wing flip lg={lg} />
       </span>
-      {tagline && <span className="mt-2 font-display text-sm font-bold uppercase tracking-wide text-fg sm:text-base">Bigger orders. Better prices. More profit.</span>}
+      {tagline && <span className="mt-2 font-display text-sm font-bold uppercase tracking-wide text-fg sm:text-base">Big flavour. Fair prices. Fast delivery.</span>}
     </Link>
   );
 }

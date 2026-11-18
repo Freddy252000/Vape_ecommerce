@@ -2,3 +2,7 @@ node_modules
 dist
 dist-preview
 *.log
+
+# SQLite database (re-created and seeded on first run)
+server/data/
+.env

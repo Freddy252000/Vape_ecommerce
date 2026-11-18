@@ -1,4 +1,4 @@
-/** All money values are integer pence, ex VAT unless named otherwise. */
+/** All money values are integer pence. Retail prices include VAT; `cost` is ex VAT. */
 export type Pence = number;
 
 export type ModelKind = 'stick' | 'pods' | 'podkit' | 'bottle' | 'chubby' | 'coil';
@@ -30,9 +30,9 @@ export interface Product {
   description: string;
   highlights: string[];
   specs: Record<string, string>;
-  price: Pence;              // trade price per pack, ex VAT
-  wasPrice?: Pence;          // previous trade price when on deal
-  rrp: Pence;                // recommended retail price per pack, inc VAT
+  price: Pence;              // retail price per pack, inc VAT
+  wasPrice?: Pence;          // previous retail price when on offer
+  cost?: Pence;              // unit cost ex VAT — admin API only, never sent to shoppers
   rating: number;
   reviewCount: number;
   stock: number;
@@ -42,46 +42,53 @@ export interface Product {
   model: ModelSpec;
   createdAt: string;
   tags: string[];
+  active?: boolean;          // false hides the product from the shop (admin only)
 }
 
-export interface Review { id: string; productId: string; author: string; business?: string; rating: number; title: string; body: string; date: string; verified: boolean }
+export type ReviewStatus = 'published' | 'hidden';
+export interface Review { id: string; productId: string; author: string; rating: number; title: string; body: string; date: string; verified: boolean; status?: ReviewStatus; productName?: string }
 
 export type CouponType = 'percent' | 'fixed' | 'freeship';
-export interface Coupon { code: string; type: CouponType; value: number; minSubtotal: Pence; description: string; expiresAt: string }
+export interface Coupon { code: string; type: CouponType; value: number; minSubtotal: Pence; description: string; expiresAt: string; active?: boolean; uses?: number }
 
 export interface CartItem { productId: string; quantity: number }
 
 export type ShippingMethod = 'standard' | 'nextday';
-export type PaymentMethod = 'card' | 'invoice' | 'bank' | 'paypal';
+export type PaymentMethod = 'card' | 'paypal';
 
 export interface Address {
-  id: string; label: string; fullName: string; company?: string; phone: string;
+  id: string; label: string; fullName: string; phone: string;
   line1: string; city: string; county: string; postcode: string; country: string; isDefault: boolean;
 }
 
+export type Role = 'customer' | 'admin';
+
 export interface Customer {
-  id: string; name: string; email: string; phone: string; company: string; vatNumber?: string;
-  passwordHash: string; createdAt: string; addresses: Address[];
+  id: string; role: Role; name: string; email: string; phone: string; dateOfBirth?: string; marketing: boolean;
+  createdAt: string; addresses: Address[];
 }
-export type PublicCustomer = Omit<Customer, 'passwordHash'>;
+export type PublicCustomer = Customer;
 
 export type OrderStatus = 'processing' | 'dispatched' | 'out_for_delivery' | 'delivered' | 'cancelled';
 export type PaymentStatus = 'paid' | 'awaiting' | 'refunded';
 
-export interface OrderLine { productId: string; name: string; meta: string; brand: string; model: ModelSpec; unitPrice: Pence; basePrice: Pence; quantity: number }
+export interface OrderLine { productId: string; name: string; meta: string; brand: string; model: ModelSpec; unitPrice: Pence; basePrice: Pence; quantity: number; unitCost?: Pence }
 
 export interface Totals {
-  subtotal: Pence;       // after tier discounts, ex VAT
-  tierSavings: Pence;
+  subtotal: Pence;       // goods, inc VAT
   couponDiscount: Pence;
-  shipping: Pence;       // ex VAT
-  vat: Pence;
-  total: Pence;          // inc VAT
+  shipping: Pence;       // inc VAT
+  vat: Pence;            // VAT included in the total
+  total: Pence;          // amount paid, inc VAT
 }
 
+export interface OrderEvent { status: OrderStatus | 'note' | 'payment'; at: string; note?: string; by?: string }
+
 export interface Order {
-  id: string; number: string; customerId: string | null; email: string; customerName: string; company?: string; phone: string;
+  id: string; number: string; customerId: string | null; email: string; customerName: string; phone: string;
   createdAt: string; lines: OrderLine[]; totals: Totals; couponCode?: string;
   shippingMethod: ShippingMethod; paymentMethod: PaymentMethod; paymentLabel: string; paymentStatus: PaymentStatus;
-  status: OrderStatus; address: Omit<Address, 'id' | 'label' | 'isDefault'>; estimatedDelivery: string; poNumber?: string;
+  status: OrderStatus; address: Omit<Address, 'id' | 'label' | 'isDefault'>; estimatedDelivery: string;
+  events?: OrderEvent[];
+  accessKey?: string;    // lets a guest view their confirmation page; returned once at checkout
 }
