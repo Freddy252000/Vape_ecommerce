@@ -117,6 +117,14 @@ CREATE TABLE IF NOT EXISTS newsletter (
   email TEXT PRIMARY KEY COLLATE NOCASE,
   created_at TEXT NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS settings (
+  id INTEGER PRIMARY KEY CHECK (id = 1),
+  data TEXT NOT NULL,
+  logo TEXT,
+  logo_version TEXT,
+  updated_at TEXT NOT NULL
+);
 `;
 
 export function openDb(path: string): DB {

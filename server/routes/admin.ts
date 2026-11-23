@@ -1,7 +1,8 @@
 import { Router } from 'express';
 import { LOW_STOCK_THRESHOLD, VAT_RATE } from '../../src/constants/pricing';
 import { categories, getCategory, brands } from '../../src/data/taxonomy';
-import { couponInputSchema, customerUpdateSchema, orderUpdateSchema, productInputSchema, reviewModerationSchema, stockAdjustSchema } from '../../src/features/admin/schemas';
+import { couponInputSchema, customerUpdateSchema, orderUpdateSchema, productInputSchema, reviewModerationSchema, settingsInputSchema, stockAdjustSchema } from '../../src/features/admin/schemas';
+import { getSettings, saveSettings } from '../settings';
 import type { Product } from '../../src/types';
 import { requireAdmin } from '../auth';
 import { PRODUCT_COLS, productColumns, toCoupon, toCustomer, toOrder, toProduct, toReview, type DB } from '../db';
@@ -17,6 +18,10 @@ const csvCell = (v: unknown) => { const s = String(v ?? ''); return /^[=+\-@\t\r
 export function adminRoutes(db: DB) {
   const r = Router();
   r.use(requireAdmin);
+
+  /* ------------------------------------------------------------ store settings */
+  r.get('/settings', (_req, res) => { res.json({ settings: getSettings(db) }); });
+  r.put('/settings', (req, res) => { res.json({ settings: saveSettings(db, parse(settingsInputSchema, req.body)) }); });
 
   /* ------------------------------------------------------------ dashboard */
   r.get('/stats', (req, res) => {

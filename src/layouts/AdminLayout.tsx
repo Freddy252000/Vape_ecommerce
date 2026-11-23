@@ -1,6 +1,7 @@
 import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { BarChart3, ExternalLink, LogOut, MessageSquareText, Package, ShieldX, ShoppingBag, TicketPercent, Users } from 'lucide-react';
+import { BarChart3, ExternalLink, LogOut, MessageSquareText, Package, Settings, ShieldX, ShoppingBag, TicketPercent, Users } from 'lucide-react';
+import { useStoreSettings } from '@/store/settingsStore';
 import { useAuthStore } from '@/store/authStore';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { Skeleton } from '@/components/ui/Misc';
@@ -14,6 +15,7 @@ const NAV = [
   { to: '/admin/customers', label: 'Customers', icon: Users },
   { to: '/admin/coupons', label: 'Promo codes', icon: TicketPercent },
   { to: '/admin/reviews', label: 'Reviews', icon: MessageSquareText },
+  { to: '/admin/settings', label: 'Settings', icon: Settings },
 ];
 
 /** Admin shell. The role is checked here for UX; every /api/admin call is also checked on the server. */
@@ -24,6 +26,7 @@ export default function AdminLayout() {
   const logout = useAuthStore((s) => s.logout);
   const { pathname } = useLocation();
   const navigate = useNavigate();
+  const { storeName, logoUrl } = useStoreSettings();
   if (status === 'checking') return <div className="container-x space-y-4 py-10"><Skeleton className="h-12 w-1/3" /><Skeleton className="h-72 w-full" /></div>;
   if (!user) return <Navigate to={`/admin/login?redirect=${encodeURIComponent(pathname)}`} replace />;
   if (user.role !== 'admin') return (
@@ -40,7 +43,7 @@ export default function AdminLayout() {
       <a href="#admin-main" className="sr-only z-[100] rounded bg-lime px-4 py-2 text-lime-900 focus:not-sr-only focus:fixed focus:left-4 focus:top-4">Skip to content</a>
       <aside className="sticky top-0 z-40 border-b border-white/10 bg-night-950/95 backdrop-blur lg:h-screen lg:w-60 lg:shrink-0 lg:border-b-0 lg:border-r">
         <div className="flex items-center justify-between gap-3 px-4 py-3 lg:block lg:px-5 lg:py-6">
-          <Link to="/admin" className="flex items-baseline gap-2 leading-none"><span className="text-gradient font-display text-3xl font-black italic">VAPE</span><span className="font-display text-sm font-bold uppercase tracking-[.25em] text-fg-2">Admin</span></Link>
+          <Link to="/admin" className="flex items-center gap-2 leading-none" aria-label={`${storeName} admin`}>{logoUrl ? <img src={logoUrl} alt="" className="h-8 max-w-[120px] object-contain" /> : <span className="text-gradient max-w-[140px] truncate font-display text-3xl font-black uppercase italic">{storeName.split(/\s+/)[0]}</span>}<span className="font-display text-sm font-bold uppercase tracking-[.25em] text-fg-2">Admin</span></Link>
           <div className="flex items-center gap-1 lg:hidden">
             <Link to="/" className="icon-btn" aria-label="View shop"><ExternalLink size={19} /></Link>
             <button onClick={() => { logout(); toast.success('Signed out'); navigate('/admin/login'); }} className="icon-btn" aria-label="Sign out"><LogOut size={19} /></button>

@@ -1,0 +1,43 @@
+<!--
+  EmailJS template: ADMIN new-order notification
+  Settings in EmailJS (Email Templates → Create New Template):
+    Subject:    New order {{order_number}}: {{total}} from {{customer_name}}
+    To Email:   {{to_email}}        (filled from adminEmail in src/config/emailjs.ts, or the Settings contact email)
+    From Name:  {{store_name}}
+    Reply To:   {{reply_to}}        (hitting Reply emails the customer)
+  Content: click "Edit Content" → "Code Editor", delete everything, paste this whole file.
+-->
+<div style="margin:0;padding:24px 12px;background:#f4f4f7;font-family:Arial,Helvetica,sans-serif;color:#1a1a2e;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;margin:0 auto;background:#ffffff;border-radius:12px;overflow:hidden;">
+    <tr>
+      <td style="background:#0c0a2a;padding:20px 28px;color:#ffffff;">
+        {{{store_header_html}}}
+        <div style="font-size:13px;color:#c9c6ff;margin-top:10px;">New order received</div>
+        <div style="font-size:22px;font-weight:bold;margin-top:4px;">{{order_number}} · {{total}}</div>
+      </td>
+    </tr>
+
+    <tr>
+      <td style="padding:24px 28px;">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:14px;line-height:1.7;">
+          <tr><td style="color:#777;width:140px;">Placed</td><td>{{order_date}}</td></tr>
+          <tr><td style="color:#777;">Customer</td><td><strong>{{customer_name}}</strong> ({{customer_type}})</td></tr>
+          <tr><td style="color:#777;">Email</td><td><a href="mailto:{{customer_email}}" style="color:#5b4dff;">{{customer_email}}</a></td></tr>
+          <tr><td style="color:#777;">Phone</td><td>{{customer_phone}}</td></tr>
+          <tr><td style="color:#777;">Payment</td><td>{{payment_method}} ({{payment_status}})</td></tr>
+          <tr><td style="color:#777;">Delivery</td><td>{{shipping_method}}</td></tr>
+          <tr><td style="color:#777;vertical-align:top;">Ship to</td><td>{{{address_html}}}</td></tr>
+        </table>
+
+        <h2 style="margin:24px 0 8px;font-size:16px;">Items ({{item_count}})</h2>
+        {{{items_html}}}
+
+        <div style="margin-top:16px;">{{{totals_html}}}</div>
+
+        <p style="margin:28px 0 0;text-align:center;">
+          <a href="{{admin_order_url}}" style="display:inline-block;background:#0c0a2a;color:#ffffff;text-decoration:none;padding:12px 24px;border-radius:8px;font-size:14px;font-weight:bold;">Open in admin</a>
+        </p>
+      </td>
+    </tr>
+  </table>
+</div>

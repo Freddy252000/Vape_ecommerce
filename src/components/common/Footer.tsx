@@ -1,8 +1,10 @@
 import { Link } from 'react-router-dom';
-import { BadgeCheck, Clock, ShieldCheck, Truck } from 'lucide-react';
+import { BadgeCheck, Clock, Facebook, Instagram, Mail, MapPin, MessageCircle, Music2, Phone, ShieldCheck, Truck } from 'lucide-react';
 import { Logo } from './Logo';
 import { NewsletterForm } from './NewsletterForm';
 import { categories } from '@/data/taxonomy';
+import { useStoreSettings } from '@/store/settingsStore';
+import { cn } from '@/utils/format';
 
 const perks = [
   { icon: Truck, t: 'Free delivery over £25', b: 'Tracked, ID-checked' },
@@ -12,16 +14,22 @@ const perks = [
 ];
 
 export function Footer() {
+  const s = useStoreSettings();
+  const address = s.addressLine1 || s.city ? [s.addressLine1, s.addressLine2, s.city, s.postcode, s.country].filter(Boolean) : [];
+  const wa = s.whatsapp.replace(/[^\d]/g, '').replace(/^0/, '44');
+  const socials = [{ href: s.instagram, l: 'Instagram', I: Instagram }, { href: s.facebook, l: 'Facebook', I: Facebook }, { href: s.tiktok, l: 'TikTok', I: Music2 }].filter((x) => x.href);
+  const hasContact = !!(s.contactName || address.length || s.phone || s.whatsapp || s.email || s.openingHours || socials.length);
+  const company = [s.companyName, s.companyNumber && `Company no. ${s.companyNumber}`, s.vatNumber && `VAT no. ${s.vatNumber}`].filter(Boolean).join(' · ');
   return (
     <footer className="mt-20 border-t border-white/10 bg-night-950/70 pb-24 lg:pb-0">
       <div className="container-x grid grid-cols-2 gap-5 border-b border-white/10 py-8 lg:grid-cols-4">
         {perks.map(({ icon: I, t, b }) => <div key={t} className="flex items-start gap-3"><I size={22} className="mt-0.5 shrink-0 text-lime" /><div><p className="font-display text-lg font-bold uppercase leading-tight">{t}</p><p className="text-sm text-fg-3">{b}</p></div></div>)}
       </div>
-      <div className="container-x grid gap-10 py-12 lg:grid-cols-[1.4fr_1fr_1fr_1fr]">
+      <div className={cn('container-x grid gap-10 py-12 sm:grid-cols-2', hasContact ? 'lg:grid-cols-[1.4fr_1fr_1fr_1fr_1.3fr]' : 'lg:grid-cols-[1.4fr_1fr_1fr_1fr]')}>
         <div className="max-w-sm">
           <Logo />
-          <p className="mb-4 mt-4 text-fg-2">Vape kits, pods and e-liquids delivered across the UK and Ireland. Get new-flavour drops and offers by email.</p>
-          <NewsletterForm />
+          {s.aboutText && <p className="mt-4 text-fg-2">{s.aboutText}</p>}
+          <div className="mt-4"><NewsletterForm /></div>
         </div>
         {[
           { h: 'Shop', l: categories.map((c) => ({ to: `/category/${c.slug}`, t: c.name })) },
@@ -33,9 +41,27 @@ export function Footer() {
             <ul className="space-y-2 text-fg-2">{c.l.map((x) => <li key={x.to}><Link to={x.to} className="hover:text-fg">{x.t}</Link></li>)}</ul>
           </div>
         ))}
+        {hasContact && (
+          <div>
+            <h3 className="mb-3 text-xl">Contact</h3>
+            <ul className="space-y-2.5 text-fg-2">
+              {s.contactName && <li className="font-semibold text-fg">{s.contactName}</li>}
+              {address.length > 0 && <li className="flex gap-2"><MapPin size={17} className="mt-0.5 shrink-0 text-lime" aria-hidden /><address className="not-italic">{address.map((l, i) => <span key={i} className="block">{l}</span>)}</address></li>}
+              {s.phone && <li className="flex gap-2"><Phone size={17} className="mt-0.5 shrink-0 text-lime" aria-hidden /><a href={`tel:${s.phone.replace(/[^\d+]/g, '')}`} className="hover:text-fg">{s.phone}</a></li>}
+              {s.whatsapp && <li className="flex gap-2"><MessageCircle size={17} className="mt-0.5 shrink-0 text-lime" aria-hidden /><a href={`https://wa.me/${wa}`} target="_blank" rel="noopener noreferrer" className="hover:text-fg">WhatsApp {s.whatsapp}</a></li>}
+              {s.email && <li className="flex gap-2"><Mail size={17} className="mt-0.5 shrink-0 text-lime" aria-hidden /><a href={`mailto:${s.email}`} className="break-all hover:text-fg">{s.email}</a></li>}
+              {s.openingHours && <li className="flex gap-2"><Clock size={17} className="mt-0.5 shrink-0 text-lime" aria-hidden /><span>{s.openingHours}</span></li>}
+            </ul>
+            {socials.length > 0 && (
+              <div className="mt-4 flex gap-2">
+                {socials.map(({ href, l, I }) => <a key={l} href={href} target="_blank" rel="noopener noreferrer" className="icon-btn" aria-label={l}><I size={19} /></a>)}
+              </div>
+            )}
+          </div>
+        )}
       </div>
       <div className="border-t border-white/10">
-        <p className="container-x py-5 text-sm text-fg-3">© 2026 Vape Store (demo). Not for sale to persons under 18. No real orders or payments are processed. Products shown are fictional.</p>
+        <p className="container-x py-5 text-sm text-fg-3">© {new Date().getFullYear()} {s.storeName}.{company && ` ${company}.`}{s.footerText && ` ${s.footerText}`}</p>
       </div>
     </footer>
   );

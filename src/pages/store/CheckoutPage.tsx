@@ -18,6 +18,8 @@ import { CouponForm, TotalsTable } from '@/components/cart/CartBits';
 import { ModelImage } from '@/components/product/ModelImage';
 import { Breadcrumbs, EmptyState, Skeleton } from '@/components/ui/Misc';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
+import { sendOrderEmails } from '@/services/email/orderEmails';
+import { useSettingsStore } from '@/store/settingsStore';
 import { formatMoney } from '@/utils/money';
 import { cn, plural } from '@/utils/format';
 import type { Order, PaymentMethod } from '@/types';
@@ -83,6 +85,7 @@ function CheckoutForm({ navigate }: { navigate: ReturnType<typeof useNavigate> }
     setPlacing(true);
     try {
       const { order } = await api.post<{ order: Order }>('/orders', body);
+      void sendOrderEmails(order, useSettingsStore.getState().settings);
       clearCart();
       void refreshCatalog();
       if (body.saveAddress) void useAuthStore.getState().init();
