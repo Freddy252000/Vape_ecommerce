@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { LOGO_DATA_URL, LOGO_MAX_CHARS } from '../../constants/store';
 
 /** Admin request schemas, shared by the admin UI and the API. Money fields are integer pence. */
 
@@ -56,3 +57,19 @@ export type CouponInput = z.infer<typeof couponInputSchema>;
 
 export const reviewModerationSchema = z.object({ status: z.enum(['published', 'hidden']) });
 export const customerUpdateSchema = z.object({ role: z.enum(['customer', 'admin']) });
+
+const text = (max: number) => z.string().trim().max(max, `Keep this under ${max} characters.`);
+const optUrl = z.string().trim().max(300).refine((v) => v === '' || /^https:\/\/\S+$/i.test(v), 'Use a full link starting with https://');
+export const settingsInputSchema = z.object({
+  storeName: text(60).min(1, 'Enter the store name.'),
+  tagline: text(120), aboutText: text(400), footerText: text(400),
+  contactName: text(80),
+  email: z.string().trim().max(120).refine((v) => v === '' || z.string().email().safeParse(v).success, 'Enter a valid email address.'),
+  phone: text(30), whatsapp: text(30), openingHours: text(160),
+  addressLine1: text(120), addressLine2: text(120), city: text(80), postcode: text(12), country: text(60),
+  companyName: text(120), companyNumber: text(20), vatNumber: text(20),
+  instagram: optUrl, facebook: optUrl, tiktok: optUrl,
+  /** Omit to keep the current logo, '' to remove it, or a data URL to replace it. */
+  logo: z.string().max(LOGO_MAX_CHARS, 'That logo is too large. Use an image under 500 KB.').refine((v) => v === '' || LOGO_DATA_URL.test(v), 'Upload a PNG, JPG, WebP, GIF or SVG image.').optional(),
+});
+export type SettingsInput = z.infer<typeof settingsInputSchema>;

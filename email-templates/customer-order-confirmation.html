@@ -1,0 +1,72 @@
+<!--
+  EmailJS template: CUSTOMER order confirmation
+  Settings in EmailJS (Email Templates → Create New Template):
+    Subject:    Your order {{order_number}} is confirmed
+    To Email:   {{to_email}}
+    From Name:  {{store_name}}
+    Reply To:   {{reply_to}}        (the email from admin Settings)
+  Content: click "Edit Content" → "Code Editor", delete everything, paste this whole file.
+-->
+<div style="margin:0;padding:24px 12px;background:#f4f4f7;font-family:Arial,Helvetica,sans-serif;color:#1a1a2e;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;margin:0 auto;background:#ffffff;border-radius:12px;overflow:hidden;">
+    <tr>
+      <td style="background:#0c0a2a;padding:24px 28px;color:#ffffff;">
+        {{{store_header_html}}}
+        <div style="font-size:13px;color:#c9c6ff;margin-top:4px;">Order confirmation</div>
+      </td>
+    </tr>
+
+    <tr>
+      <td style="padding:28px;">
+        <h1 style="margin:0 0 8px;font-size:22px;">Thanks for your order, {{to_name}}!</h1>
+        <p style="margin:0 0 20px;font-size:14px;line-height:1.6;color:#444;">
+          We've received your order and it's being processed. We'll email you again when it's dispatched.
+        </p>
+
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f7f7fb;border-radius:8px;margin-bottom:24px;">
+          <tr>
+            <td style="padding:14px 16px;font-size:13px;color:#555;">Order number<br><strong style="font-size:16px;color:#1a1a2e;">{{order_number}}</strong></td>
+            <td style="padding:14px 16px;font-size:13px;color:#555;">Placed<br><strong style="font-size:14px;color:#1a1a2e;">{{order_date}}</strong></td>
+          </tr>
+        </table>
+
+        <h2 style="margin:0 0 8px;font-size:16px;">Your items ({{item_count}})</h2>
+        {{{items_html}}}
+
+        <div style="margin-top:16px;">{{{totals_html}}}</div>
+
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:28px;">
+          <tr>
+            <td valign="top" style="width:50%;padding-right:12px;font-size:14px;line-height:1.6;">
+              <strong>Delivering to</strong><br>
+              {{{address_html}}}
+            </td>
+            <td valign="top" style="width:50%;font-size:14px;line-height:1.6;">
+              <strong>Delivery</strong><br>
+              {{shipping_method}}<br>
+              Estimated: {{estimated_delivery}}<br><br>
+              <strong>Payment</strong><br>
+              {{payment_method}}
+            </td>
+          </tr>
+        </table>
+
+        <p style="margin:28px 0 0;text-align:center;">
+          <a href="{{order_url}}" style="display:inline-block;background:#5b4dff;color:#ffffff;text-decoration:none;padding:12px 24px;border-radius:8px;font-size:14px;font-weight:bold;">View your order</a>
+        </p>
+
+        <p style="margin:28px 0 0;padding:12px 14px;background:#fff8e6;border-radius:8px;font-size:12px;line-height:1.5;color:#6b5200;">
+          Age-restricted products: the courier will check ID on delivery. Orders can't be handed to anyone under 18.
+        </p>
+      </td>
+    </tr>
+
+    <tr>
+      <td style="padding:18px 28px;background:#f7f7fb;font-size:12px;color:#888;line-height:1.5;">
+        Questions about your order? Just reply to this email and quote {{order_number}}.<br><br>
+        {{{store_contact_html}}}<br>
+        <a href="{{site_url}}" style="color:#5b4dff;">{{site_url}}</a>
+      </td>
+    </tr>
+  </table>
+</div>

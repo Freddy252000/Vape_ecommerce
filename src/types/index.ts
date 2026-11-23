@@ -92,3 +92,15 @@ export interface Order {
   events?: OrderEvent[];
   accessKey?: string;    // lets a guest view their confirmation page; returned once at checkout
 }
+
+/** Store details the admin edits under Settings. Empty strings mean "not set". */
+export interface StoreSettings {
+  storeName: string; tagline: string; aboutText: string; footerText: string;
+  /** Public URL of the uploaded logo ('' = text wordmark built from the store name). */
+  logoUrl: string;
+  contactName: string; email: string; phone: string; whatsapp: string; openingHours: string;
+  addressLine1: string; addressLine2: string; city: string; postcode: string; country: string;
+  companyName: string; companyNumber: string; vatNumber: string;
+  instagram: string; facebook: string; tiktok: string;
+  updatedAt?: string;
+}

@@ -175,3 +175,43 @@ describe('admin', () => {
     expect((await call('PATCH', '/admin/customers/u-admin', { role: 'customer' }, adminToken)).status).toBe(400);
   });
 });
+
+describe('store settings', () => {
+  const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
+  const input = { storeName: 'Cloud Nine Vapes', tagline: 'Fresh drops weekly', aboutText: '', footerText: '', contactName: 'Priya', email: 'help@cloudnine.test', phone: '0113 496 0001', whatsapp: '', openingHours: 'Mon–Fri 9–5', addressLine1: '1 Market St', addressLine2: '', city: 'Leeds', postcode: 'LS1 6DT', country: 'United Kingdom', companyName: 'Cloud Nine Ltd', companyNumber: '01234567', vatNumber: '', instagram: 'https://instagram.com/cloudnine', facebook: '', tiktok: '' };
+
+  it('starts with defaults and is public to read', async () => {
+    const r = await call<{ settings: { storeName: string; logoUrl: string } }>('GET', '/settings');
+    expect(r.status).toBe(200);
+    expect(r.body.settings.storeName).toBe('Vape Store');
+    expect(r.body.settings.logoUrl).toBe('');
+  });
+
+  it('only admins can change settings, and input is validated', async () => {
+    expect((await call('PUT', '/admin/settings', input)).status).toBe(401);
+    expect((await call('PUT', '/admin/settings', input, shopperToken)).status).toBe(403);
+    const bad = await call('PUT', '/admin/settings', { ...input, storeName: '', email: 'nope', instagram: 'javascript:alert(1)' }, adminToken);
+    expect(bad.status).toBe(400);
+    expect(Object.keys(bad.body.fields ?? {})).toEqual(expect.arrayContaining(['storeName', 'email', 'instagram']));
+    expect((await call('PUT', '/admin/settings', { ...input, logo: 'data:text/html;base64,PHNjcmlwdD4=' }, adminToken)).status).toBe(400);
+  });
+
+  it('saves details and serves the uploaded logo as an image', async () => {
+    const saved = await call<{ settings: { storeName: string; logoUrl: string; city: string } }>('PUT', '/admin/settings', { ...input, logo: PNG }, adminToken);
+    expect(saved.status).toBe(200);
+    expect(saved.body.settings).toMatchObject({ storeName: 'Cloud Nine Vapes', city: 'Leeds' });
+    expect(saved.body.settings.logoUrl).toMatch(/^\/api\/settings\/logo\?v=/);
+
+    const pub = (await call<{ settings: { storeName: string } }>('GET', '/settings')).body.settings;
+    expect(pub.storeName).toBe('Cloud Nine Vapes');
+
+    const img = await fetch(`${base}/settings/logo`);
+    expect(img.status).toBe(200);
+    expect(img.headers.get('content-type')).toBe('image/png');
+
+    // Saving without `logo` keeps it; '' removes it.
+    expect((await call<{ settings: { logoUrl: string } }>('PUT', '/admin/settings', { ...input, tagline: 'x' }, adminToken)).body.settings.logoUrl).not.toBe('');
+    expect((await call<{ settings: { logoUrl: string } }>('PUT', '/admin/settings', { ...input, logo: '' }, adminToken)).body.settings.logoUrl).toBe('');
+    expect((await fetch(`${base}/settings/logo`)).status).toBe(404);
+  });
+});

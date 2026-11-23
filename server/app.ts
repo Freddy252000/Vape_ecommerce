@@ -10,6 +10,7 @@ import { catalogRoutes } from './routes/catalog';
 import { accountRoutes } from './routes/account';
 import { orderRoutes } from './routes/orders';
 import { adminRoutes } from './routes/admin';
+import { settingsRoutes } from './settings';
 
 export function createApp(db: DB, opts: { serveStatic?: boolean } = {}) {
   const app = express();
@@ -23,17 +24,19 @@ export function createApp(db: DB, opts: { serveStatic?: boolean } = {}) {
         styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
         fontSrc: ["'self'", 'https://fonts.gstatic.com'],
         imgSrc: ["'self'", 'data:', 'blob:'],
-        connectSrc: ["'self'"],
+        connectSrc: ["'self'", 'https://api.emailjs.com'], // order emails are sent from the browser
         // Off so `npm start` also works over plain HTTP on a LAN; HTTPS deployments still get HSTS from helmet.
         upgradeInsecureRequests: null,
       },
     },
   }));
+  app.use('/api/admin/settings', express.json({ limit: '1mb' })); // logo uploads; everything else stays small
   app.use(express.json({ limit: '100kb' }));
   app.use(authenticate(db));
 
   const api = express.Router();
   api.get('/health', (_req, res) => { res.json({ ok: true }); });
+  api.use(settingsRoutes(db));
   api.use(catalogRoutes(db));
   api.use(accountRoutes(db));
   api.use(orderRoutes(db));

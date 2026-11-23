@@ -5,12 +5,14 @@ import { routes } from './routes';
 import { ConfirmHost } from '@/components/ui/ConfirmHost';
 import { useCatalogStore } from '@/store/catalogStore';
 import { useAuthStore } from '@/store/authStore';
+import { useSettingsStore } from '@/store/settingsStore';
 
 const router = createBrowserRouter(routes);
 
 export default function App() {
   useEffect(() => {
     void useCatalogStore.getState().load();
+    void useSettingsStore.getState().load();
     // Wait for the saved token to be read from localStorage before verifying it with the server.
     const auth = useAuthStore.persist;
     if (auth.hasHydrated()) void useAuthStore.getState().init();
