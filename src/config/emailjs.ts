@@ -15,5 +15,5 @@ export const EMAILJS = {
   /** Email Templates → "New order" (admin) → Template ID */
   adminTemplateId: 'template_fuznwcc',
   /** Inbox that receives new-order alerts. Empty = the contact email from Admin → Settings. */
-  adminEmail: 'vape6851@gmail.com',
+  adminEmail: 'sales@cherryretail.co.uk',
 };
