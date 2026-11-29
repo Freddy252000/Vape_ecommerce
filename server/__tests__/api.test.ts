@@ -2,9 +2,11 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { AddressInfo } from 'node:net';
 import type { Server } from 'node:http';
 import { openDb, type DB } from '../db';
-import { seed } from '../seed';
+import { removeDemoData, seed } from '../seed';
 import { createApp } from '../app';
-import { ADMIN_EMAIL, ADMIN_PASSWORD, DEMO_EMAIL, DEMO_PASSWORD } from '../../src/data/customers';
+import { ADMIN_EMAIL, ADMIN_PASSWORD } from '../../src/data/customers';
+
+const SHOPPER = { name: 'Sam Shopper', email: 'shopper@example.com', phone: '07700 900123', dateOfBirth: '1992-04-17', password: 'shop12345' };
 import type { Order, Product } from '../../src/types';
 
 let db: DB;
@@ -28,11 +30,18 @@ const stockOf = (id: string) => (db.prepare('SELECT stock FROM products WHERE id
 
 beforeAll(async () => {
   db = openDb(':memory:');
-  await seed(db, { orders: 60 });
+  await seed(db);
+  // Test fixtures: the shop itself starts with no promo codes, reviews or customers.
+  const addCoupon = db.prepare('INSERT INTO coupons (code, type, value, min_subtotal, description, expires_at, active) VALUES (?, ?, ?, ?, ?, ?, 1)');
+  addCoupon.run('WELCOME10', 'percent', 10, 0, '10% off', '2099-12-31T23:59:59Z');
+  addCoupon.run('SAVE5', 'fixed', 500, 3000, '£5 off £30', '2099-12-31T23:59:59Z');
+  addCoupon.run('SUMMER20', 'percent', 20, 0, 'Expired', '2020-08-31T23:59:59Z');
+  const addReview = db.prepare("INSERT INTO reviews (id, product_id, user_id, author, rating, title, body, date, verified, status) VALUES (?, 'v001', NULL, 'Tester', ?, 'Title', 'Body text', '2026-01-01T00:00:00Z', 0, 'published')");
+  addReview.run('r-test-1', 5); addReview.run('r-test-2', 4);
   server = createApp(db, { serveStatic: false }).listen(0);
   base = `http://127.0.0.1:${(server.address() as AddressInfo).port}/api`;
   adminToken = (await call<{ token: string }>('POST', '/auth/login', { email: ADMIN_EMAIL, password: ADMIN_PASSWORD })).body.token;
-  shopperToken = (await call<{ token: string }>('POST', '/auth/login', { email: DEMO_EMAIL, password: DEMO_PASSWORD })).body.token;
+  shopperToken = (await call<{ token: string }>('POST', '/auth/register', SHOPPER)).body.token;
 });
 afterAll(() => { server?.close(); db?.close(); });
 
@@ -53,7 +62,7 @@ describe('catalogue API', () => {
 
 describe('auth', () => {
   it('rejects wrong passwords and under-18 sign-ups', async () => {
-    expect((await call('POST', '/auth/login', { email: DEMO_EMAIL, password: 'nope1234' })).status).toBe(401);
+    expect((await call('POST', '/auth/login', { email: SHOPPER.email, password: 'nope1234' })).status).toBe(401);
     const y = new Date().getUTCFullYear() - 16;
     const r = await call('POST', '/auth/register', { name: 'Kid', email: 'kid@example.com', phone: '07700 900001', dateOfBirth: `${y}-01-01`, password: 'abc12345' });
     expect(r.status).toBe(400);
@@ -184,7 +193,7 @@ describe('store settings', () => {
     const r = await call<{ settings: { storeName: string; logoUrl: string } }>('GET', '/settings');
     expect(r.status).toBe(200);
     expect(r.body.settings.storeName).toBe('Vape Store');
-    expect(r.body.settings.logoUrl).toBe('');
+    expect(r.body.settings.logoUrl).toBe('/brand/cherry-retail.png'); // built-in logo
   });
 
   it('only admins can change settings, and input is validated', async () => {
@@ -211,7 +220,80 @@ describe('store settings', () => {
 
     // Saving without `logo` keeps it; '' removes it.
     expect((await call<{ settings: { logoUrl: string } }>('PUT', '/admin/settings', { ...input, tagline: 'x' }, adminToken)).body.settings.logoUrl).not.toBe('');
-    expect((await call<{ settings: { logoUrl: string } }>('PUT', '/admin/settings', { ...input, logo: '' }, adminToken)).body.settings.logoUrl).toBe('');
+    expect((await call<{ settings: { logoUrl: string } }>('PUT', '/admin/settings', { ...input, logo: '' }, adminToken)).body.settings.logoUrl).toBe('/brand/cherry-retail.png');
     expect((await fetch(`${base}/settings/logo`)).status).toBe(404);
+  });
+});
+
+describe('old demo data clean-up', () => {
+  it('removes only the demo seed rows, once, and keeps real customers, orders and reviews', async () => {
+    const d = openDb(':memory:');
+    await seed(d);
+    const user = d.prepare("INSERT INTO users (id, role, name, email, phone, date_of_birth, marketing, password_hash, created_at) VALUES (?, 'customer', ?, ?, '', NULL, 0, 'x', '2025-01-01')");
+    user.run('u-demo', 'Demo', 'demo@x.test'); user.run('u-seed-1', 'Seed', 'seed@x.test'); user.run('u-real', 'Real', 'real@x.test');
+    const order = d.prepare(`INSERT INTO orders (id, number, user_id, email, customer_name, phone, created_at, subtotal, coupon_discount, shipping, vat, total, coupon_code,
+      shipping_method, payment_method, payment_label, payment_status, status, address, estimated_delivery, access_key)
+      VALUES (?, ?, ?, 'a@b.test', 'N', '', '2025-01-01', 100, 0, 0, 17, 100, NULL, 'standard', 'card', 'x', 'paid', 'delivered', '{}', '2025-01-02', 'k')`);
+    order.run('o-seed-1', 'VS-1', 'u-seed-1'); order.run('o-real', 'VS-2', 'u-real');
+    const review = d.prepare("INSERT INTO reviews (id, product_id, user_id, author, rating, title, body, date, verified, status) VALUES (?, 'v001', ?, 'A', ?, 't', 'b', '2025-01-01', 0, 'published')");
+    review.run('v001-r0', null, 5); review.run('v001-r1', null, 5); review.run('r-real', 'u-real', 3);
+    d.prepare("INSERT INTO coupons (code, type, value, min_subtotal, description, expires_at, active) VALUES (?, 'percent', 10, 0, 'd', '2099-01-01', 1)").run('WELCOME10');
+    d.prepare("INSERT INTO coupons (code, type, value, min_subtotal, description, expires_at, active) VALUES (?, 'percent', 10, 0, 'd', '2099-01-01', 1)").run('MYCODE');
+
+    expect(removeDemoData(d)).toEqual({ orders: 1, customers: 2, reviews: 2, coupons: 1 });
+    const ids = (sql: string) => (d.prepare(sql).all() as { id: string }[]).map((r) => r.id).sort();
+    expect(ids("SELECT id FROM users WHERE role = 'customer'")).toEqual(['u-real']);
+    expect(ids('SELECT id FROM orders')).toEqual(['o-real']);
+    expect(ids('SELECT id FROM reviews')).toEqual(['r-real']);
+    expect(ids('SELECT code id FROM coupons')).toEqual(['MYCODE']);
+    expect(d.prepare("SELECT rating, review_count FROM products WHERE id = 'v001'").get()).toEqual({ rating: 3, review_count: 1 });
+    expect(ids("SELECT id FROM users WHERE role = 'admin'")).toEqual(['u-admin']);
+
+    // Only once: an admin can recreate a code with a demo name later.
+    d.prepare("INSERT INTO coupons (code, type, value, min_subtotal, description, expires_at, active) VALUES ('WELCOME10', 'percent', 10, 0, 'd', '2099-01-01', 1)").run();
+    expect(removeDemoData(d)).toBeNull();
+    expect(ids('SELECT code id FROM coupons')).toEqual(['MYCODE', 'WELCOME10']);
+    d.close();
+  });
+});
+
+describe('staff, customers and the admin’s own account', () => {
+  it('adds customers and staff; the new accounts can sign in with the right access', async () => {
+    const cust = await call<{ customer: { id: string; role: string } }>('POST', '/admin/customers', { role: 'customer', name: 'Added Customer', email: 'added@example.com', phone: '', password: 'pass1234' }, adminToken);
+    expect(cust.status).toBe(201);
+    expect(cust.body.customer.role).toBe('customer');
+    const staff = await call<{ customer: { id: string; role: string } }>('POST', '/admin/customers', { role: 'admin', name: 'New Staff', email: 'staff@example.com', phone: '07700 900321', password: 'staff1234' }, adminToken);
+    expect(staff.body.customer.role).toBe('admin');
+
+    const staffToken = (await call<{ token: string }>('POST', '/auth/login', { email: 'staff@example.com', password: 'staff1234' })).body.token;
+    expect((await call('GET', '/admin/stats', undefined, staffToken)).status).toBe(200);
+    const custToken = (await call<{ token: string }>('POST', '/auth/login', { email: 'added@example.com', password: 'pass1234' })).body.token;
+    expect((await call('GET', '/admin/stats', undefined, custToken)).status).toBe(403);
+
+    // Validation, duplicates and permissions.
+    expect((await call('POST', '/admin/customers', { role: 'customer', name: 'Dup', email: 'ADDED@example.com', phone: '', password: 'pass1234' }, adminToken)).status).toBe(409);
+    const weak = await call('POST', '/admin/customers', { role: 'customer', name: 'Weak', email: 'weak@example.com', phone: '', password: 'short' }, adminToken);
+    expect(weak.status).toBe(400);
+    expect(weak.body.fields?.password).toBeTruthy();
+    expect((await call('POST', '/admin/customers', { role: 'admin', name: 'Sneaky', email: 'sneaky@example.com', phone: '', password: 'pass1234' }, custToken)).status).toBe(403);
+
+    // Edit details and reset a password; removing staff access is immediate.
+    const ed = await call<{ customer: { name: string; email: string } }>('PATCH', `/admin/customers/${staff.body.customer.id}`, { name: 'Renamed Staff', email: 'staff2@example.com', password: 'newpass123' }, adminToken);
+    expect(ed.body.customer).toMatchObject({ name: 'Renamed Staff', email: 'staff2@example.com' });
+    expect((await call('POST', '/auth/login', { email: 'staff2@example.com', password: 'staff1234' })).status).toBe(401);
+    expect((await call('POST', '/auth/login', { email: 'staff2@example.com', password: 'newpass123' })).status).toBe(200);
+    await call('PATCH', `/admin/customers/${staff.body.customer.id}`, { role: 'customer' }, adminToken);
+    expect((await call('GET', '/admin/stats', undefined, staffToken)).status).toBe(403);
+  });
+
+  it('lets the admin change their own sign-in email and password, but not through the staff editor', async () => {
+    expect((await call('PATCH', '/admin/customers/u-admin', { password: 'x1234567' }, adminToken)).status).toBe(400);
+    expect((await call('PUT', '/admin/me', { name: 'Owner', email: 'added@example.com', phone: '' }, adminToken)).status).toBe(409);
+    const me = await call<{ user: { name: string; email: string } }>('PUT', '/admin/me', { name: 'Owner', email: 'owner@example.com', phone: '' }, adminToken);
+    expect(me.body.user).toMatchObject({ name: 'Owner', email: 'owner@example.com' });
+    expect((await call('POST', '/account/password', { current: 'wrong', next: 'owner1234', confirm: 'owner1234' }, adminToken)).status).toBe(400);
+    expect((await call('POST', '/account/password', { current: ADMIN_PASSWORD, next: 'owner1234', confirm: 'owner1234' }, adminToken)).status).toBe(200);
+    expect((await call('POST', '/auth/login', { email: ADMIN_EMAIL, password: ADMIN_PASSWORD })).status).toBe(401);
+    expect((await call('POST', '/auth/login', { email: 'owner@example.com', password: 'owner1234' })).status).toBe(200);
   });
 });

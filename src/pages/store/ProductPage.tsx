@@ -147,7 +147,7 @@ function Details({ p }: { p: Product }) {
             <div className="panel p-5">
               <p className="font-display text-xl font-bold uppercase">Why customers love it</p>
               <ul className="mt-2 space-y-1.5 text-fg-2">
-                <li>Rated {p.rating.toFixed(1)} out of 5 by {p.reviewCount.toLocaleString()} customers</li>
+                {p.reviewCount > 0 && <li>Rated {p.rating.toFixed(1)} out of 5 by {p.reviewCount.toLocaleString()} customers</li>}
                 <li>{p.sold.toLocaleString()} sold</li>
                 <li>{p.packSize > 1 ? `${p.packSize} per pack` : 'Fast, ID-checked delivery'}</li>
               </ul>
@@ -178,8 +178,17 @@ function Reviews({ p }: { p: Product }) {
   return (
     <div className="grid gap-8 lg:grid-cols-[280px_1fr]">
       <div>
-        <p className="font-display text-6xl font-extrabold leading-none">{p.rating.toFixed(1)}</p>
-        <p className="mt-1 text-sm text-fg-3">from {p.reviewCount.toLocaleString()} customer ratings</p>
+        {p.reviewCount > 0 ? (
+          <>
+            <p className="font-display text-6xl font-extrabold leading-none">{p.rating.toFixed(1)}</p>
+            <p className="mt-1 text-sm text-fg-3">from {p.reviewCount.toLocaleString()} customer ratings</p>
+          </>
+        ) : (
+          <>
+            <p className="font-display text-3xl font-extrabold uppercase leading-none">No reviews yet</p>
+            <p className="mt-1 text-sm text-fg-3">Be the first to share what you think.</p>
+          </>
+        )}
         <div className="mt-4 space-y-1.5">{dist.map((d) => <div key={d.star} className="flex items-center gap-2 text-sm"><span className="w-10 text-fg-2">{d.star} star</span><span className="h-2 flex-1 overflow-hidden rounded-full bg-white/10"><span className="block h-full rounded-full bg-amber-400" style={{ width: `${(d.count / total) * 100}%` }} /></span><span className="w-5 text-right text-fg-3">{d.count}</span></div>)}</div>
         <button onClick={() => setOpen((o) => !o)} className="btn btn-md btn-outline mt-5 w-full">{open ? 'Cancel' : 'Write a review'}</button>
       </div>

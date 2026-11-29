@@ -10,7 +10,6 @@ import { useAuthStore } from '@/store/authStore';
 import { errorMessage } from '@/services/api/client';
 import { TextField } from '@/components/forms/Field';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
-import { ADMIN_EMAIL, ADMIN_PASSWORD } from '@/data/customers';
 import { safeRedirect } from '@/pages/auth/LoginPage';
 
 export default function AdminLoginPage() {
@@ -22,7 +21,7 @@ export default function AdminLoginPage() {
   const [params] = useSearchParams();
   const [error, setError] = useState('');
   const redirect = safeRedirect(params.get('redirect'), '/admin');
-  const { register, handleSubmit, setValue, formState: { errors, isSubmitting } } = useForm<z.infer<typeof loginSchema>>({ resolver: zodResolver(loginSchema) });
+  const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm<z.infer<typeof loginSchema>>({ resolver: zodResolver(loginSchema) });
   if (user?.role === 'admin') return <Navigate to={redirect.startsWith('/admin') ? redirect : '/admin'} replace />;
   return (
     <div className="flex min-h-full items-center justify-center p-4">
@@ -43,11 +42,6 @@ export default function AdminLoginPage() {
           <TextField label="Password" type="password" autoComplete="current-password" {...register('password')} error={errors.password?.message} />
           <button disabled={isSubmitting} className="btn btn-lg btn-lime w-full"><Lock size={18} />{isSubmitting ? 'Signing in…' : 'Sign in'}</button>
         </form>
-        <div className="mt-6 rounded-xl border border-white/10 p-4 text-sm">
-          <p className="font-semibold">Demo admin</p>
-          <p className="mt-1 text-fg-2">{ADMIN_EMAIL} / {ADMIN_PASSWORD}</p>
-          <button type="button" onClick={() => { setValue('email', ADMIN_EMAIL); setValue('password', ADMIN_PASSWORD); setError(''); }} className="link mt-1.5">Fill in demo details</button>
-        </div>
         <Link to="/" className="mt-5 inline-block text-sm text-fg-3 hover:text-fg">← Back to the shop</Link>
       </div>
     </div>

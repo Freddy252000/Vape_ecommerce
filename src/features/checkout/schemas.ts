@@ -72,6 +72,9 @@ export type OrderRequest = z.infer<typeof orderRequestSchema>;
 
 const password = z.string().min(8, 'Use at least 8 characters.').max(128).regex(/[A-Za-z]/, 'Include a letter.').regex(/\d/, 'Include a number.');
 
+/** Field rules reused by the admin forms (add customer / staff). */
+export { email as emailField, phone as phoneField, password as passwordField, dateOfBirth as dobField };
+
 export const loginSchema = z.object({ email, password: z.string().min(1, 'Enter your password.').max(128) });
 export const registerSchema = z.object({
   name: z.string().trim().min(2, 'Enter your full name.').max(80),

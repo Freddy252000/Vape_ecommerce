@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { LOGO_DATA_URL, LOGO_MAX_CHARS } from '../../constants/store';
+import { dobField, emailField, passwordField, phoneField } from '../checkout/schemas';
 
 /** Admin request schemas, shared by the admin UI and the API. Money fields are integer pence. */
 
@@ -56,7 +57,33 @@ export const couponInputSchema = z.object({
 export type CouponInput = z.infer<typeof couponInputSchema>;
 
 export const reviewModerationSchema = z.object({ status: z.enum(['published', 'hidden']) });
-export const customerUpdateSchema = z.object({ role: z.enum(['customer', 'admin']) });
+const role = z.enum(['customer', 'admin']);
+const personName = z.string().trim().min(2, 'Enter their full name.').max(80);
+const optPhone = z.string().trim().refine((v) => v === '' || phoneField.safeParse(v).success, 'Enter a phone number with 10–13 digits.');
+
+/** Admin → Customers / Staff → Add. Staff are accounts with the admin role. */
+export const userCreateSchema = z.object({
+  role,
+  name: personName,
+  email: emailField,
+  phone: optPhone,
+  /** Optional; when given, must be 18+ like a self sign-up. */
+  dateOfBirth: z.union([z.literal(''), dobField]).optional(),
+  password: passwordField,
+});
+export type UserCreateInput = z.infer<typeof userCreateSchema>;
+
+/** Admin edits another account. Send only what changes; a password here replaces theirs (an admin reset). */
+export const customerUpdateSchema = z.object({
+  role: role.optional(),
+  name: personName.optional(),
+  email: emailField.optional(),
+  phone: optPhone.optional(),
+  password: passwordField.optional(),
+});
+
+/** Admin → My account: their own name, sign-in email and phone. */
+export const adminProfileSchema = z.object({ name: personName, email: emailField, phone: optPhone });
 
 const text = (max: number) => z.string().trim().max(max, `Keep this under ${max} characters.`);
 const optUrl = z.string().trim().max(300).refine((v) => v === '' || /^https:\/\/\S+$/i.test(v), 'Use a full link starting with https://');

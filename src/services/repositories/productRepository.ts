@@ -24,7 +24,7 @@ export function sortProducts(list: Product[], sort: SortValue = 'featured'): Pro
     case 'price-desc': return o.sort((a, b) => b.price - a.price);
     case 'best-selling': return o.sort((a, b) => b.sold - a.sold);
     case 'rating': return o.sort((a, b) => b.rating - a.rating || b.reviewCount - a.reviewCount);
-    default: return o.sort((a, b) => Number(b.tags.length > 0) - Number(a.tags.length > 0) || b.sold * b.rating - a.sold * a.rating);
+    default: return o.sort((a, b) => Number(b.tags.length > 0) - Number(a.tags.length > 0) || b.sold * (b.rating || 1) - a.sold * (a.rating || 1));
   }
 }
 

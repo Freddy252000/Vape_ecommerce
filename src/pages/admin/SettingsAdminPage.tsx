@@ -7,7 +7,7 @@ import { useApi } from '@/features/admin/useApi';
 import { settingsInputSchema } from '@/features/admin/schemas';
 import { api, ApiError, errorMessage } from '@/services/api/client';
 import { useSettingsStore } from '@/store/settingsStore';
-import { LOGO_MAX_CHARS } from '@/constants/store';
+import { DEFAULT_SETTINGS, LOGO_MAX_CHARS } from '@/constants/store';
 import { AdminHeader, Card, ErrorNote } from '@/components/admin/AdminUi';
 import { TextAreaField, TextField } from '@/components/forms/Field';
 import { Skeleton } from '@/components/ui/Misc';
@@ -70,7 +70,8 @@ function SettingsForm({ initial }: { initial: StoreSettings }) {
   const [logoErr, setLogoErr] = useState('');
   const file = useRef<HTMLInputElement>(null);
   const { register, handleSubmit, reset, setError, formState: { errors, isDirty, isSubmitting } } = useForm<FV>({ resolver: zodResolver(formSchema), defaultValues: pick(initial) });
-  const preview = logo === undefined ? saved.logoUrl : logo;
+  const preview = logo === undefined ? saved.logoUrl : logo || DEFAULT_SETTINGS.logoUrl;
+  const custom = logo === undefined ? saved.logoUrl.startsWith('/api/') : !!logo; // an uploaded logo, not the built-in one
   const dirty = isDirty || logo !== undefined;
 
   const onFile = async (f: File | undefined) => {
@@ -112,7 +113,7 @@ function SettingsForm({ initial }: { initial: StoreSettings }) {
             <div className="mt-3 flex flex-wrap gap-2">
               <input ref={file} type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml" className="sr-only" id="logo-file" onChange={(e) => onFile(e.target.files?.[0])} />
               <label htmlFor="logo-file" className="btn btn-sm btn-outline cursor-pointer"><ImageUp size={16} />{preview ? 'Replace logo' : 'Upload logo'}</label>
-              {preview && <button type="button" onClick={() => { setLogo(''); setLogoErr(''); }} className="btn btn-sm btn-ghost text-red-300"><Trash2 size={15} />Remove</button>}
+              {custom && <button type="button" onClick={() => { setLogo(''); setLogoErr(''); }} className="btn btn-sm btn-ghost text-red-300"><Trash2 size={15} />Use default logo</button>}
               {logo !== undefined && <button type="button" onClick={() => { setLogo(undefined); setLogoErr(''); }} className="btn btn-sm btn-ghost">Undo</button>}
             </div>
             {logoErr ? <p role="alert" className="mt-1.5 text-sm text-red-300">{logoErr}</p> : <p className="mt-1.5 text-sm text-fg-3">PNG with a transparent background works best on the dark header. Large images are resized automatically.</p>}
