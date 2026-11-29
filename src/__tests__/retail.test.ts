@@ -2,7 +2,16 @@ import { describe, expect, it } from 'vitest';
 import { computeTotals, dealPercent, grossMarginPercent, netOf, priceLines, shippingCost, validateCoupon, vatIncluded } from '@/services/pricing';
 import { products } from '@/data/catalog';
 import { brands, categories } from '@/data/taxonomy';
-import { findCoupon } from '@/data/coupons';
+import type { Coupon } from '@/types';
+
+/** Test promo codes (the shop itself ships with none). */
+const TEST_COUPONS: Coupon[] = [
+  { code: 'WELCOME10', type: 'percent', value: 10, minSubtotal: 0, description: '10% off', expiresAt: '2099-12-31T23:59:59Z' },
+  { code: 'SAVE5', type: 'fixed', value: 500, minSubtotal: 3000, description: '£5 off £30', expiresAt: '2099-12-31T23:59:59Z' },
+  { code: 'FREEDEL', type: 'freeship', value: 0, minSubtotal: 0, description: 'Free delivery', expiresAt: '2099-12-31T23:59:59Z' },
+  { code: 'SUMMER20', type: 'percent', value: 20, minSubtotal: 0, description: 'Expired', expiresAt: '2026-08-31T23:59:59Z' },
+];
+const findCoupon = (code: string) => TEST_COUPONS.find((c) => c.code === code.trim().toUpperCase());
 import { queryProducts } from '@/services/repositories/productRepository';
 import { ageOn, checkoutSchema, luhn, orderRequestSchema, registerSchema, validPostcode } from '@/features/checkout/schemas';
 import { couponInputSchema, productInputSchema } from '@/features/admin/schemas';

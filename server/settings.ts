@@ -18,7 +18,7 @@ export function getSettings(db: DB): StoreSettings {
   for (const k of Object.keys(DEFAULT_SETTINGS) as (keyof StoreSettings)[]) {
     if (k !== 'logoUrl' && k !== 'updatedAt' && typeof saved[k] === 'string') (s as unknown as Record<string, string>)[k] = saved[k] as string;
   }
-  s.logoUrl = row?.logo ? `/api/settings/logo?v=${row.logo_version}` : '';
+  s.logoUrl = row?.logo ? `/api/settings/logo?v=${row.logo_version}` : DEFAULT_SETTINGS.logoUrl;
   s.updatedAt = row?.updated_at;
   return s;
 }

@@ -1,6 +1,6 @@
 import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { BarChart3, ExternalLink, LogOut, MessageSquareText, Package, Settings, ShieldX, ShoppingBag, TicketPercent, Users } from 'lucide-react';
+import { BarChart3, ExternalLink, LogOut, MessageSquareText, Package, Settings, ShieldX, ShoppingBag, TicketPercent, UserCog, UserRound, Users } from 'lucide-react';
 import { useStoreSettings } from '@/store/settingsStore';
 import { useAuthStore } from '@/store/authStore';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
@@ -15,7 +15,9 @@ const NAV = [
   { to: '/admin/customers', label: 'Customers', icon: Users },
   { to: '/admin/coupons', label: 'Promo codes', icon: TicketPercent },
   { to: '/admin/reviews', label: 'Reviews', icon: MessageSquareText },
+  { to: '/admin/staff', label: 'Staff', icon: UserCog },
   { to: '/admin/settings', label: 'Settings', icon: Settings },
+  { to: '/admin/account', label: 'My account', icon: UserRound },
 ];
 
 /** Admin shell. The role is checked here for UX; every /api/admin call is also checked on the server. */
@@ -49,7 +51,7 @@ export default function AdminLayout() {
             <button onClick={() => { logout(); toast.success('Signed out'); navigate('/admin/login'); }} className="icon-btn" aria-label="Sign out"><LogOut size={19} /></button>
           </div>
         </div>
-        <nav aria-label="Admin" className="flex gap-1 overflow-x-auto px-3 pb-2 no-scrollbar lg:flex-col lg:px-3 lg:pb-0">
+        <nav aria-label="Admin" className="flex gap-1 overflow-x-auto px-3 pb-2 no-scrollbar lg:max-h-[calc(100vh-15rem)] lg:flex-col lg:overflow-y-auto lg:px-3 lg:pb-0">
           {NAV.map(({ to, label, icon: I, end }) => (
             <NavLink key={to} to={to} end={end} className={({ isActive }) => cn('flex shrink-0 items-center gap-2.5 rounded-xl px-3 py-2 font-display text-[16px] font-bold uppercase tracking-wide transition-colors lg:py-2.5', isActive ? 'bg-grape-600 text-white' : 'text-fg-2 hover:bg-white/5 hover:text-fg')}>
               <I size={18} />{label}
@@ -57,7 +59,7 @@ export default function AdminLayout() {
           ))}
         </nav>
         <div className="absolute inset-x-0 bottom-0 hidden border-t border-white/10 p-4 lg:block">
-          <p className="truncate text-sm font-semibold">{user.name}</p>
+          <Link to="/admin/account" className="block truncate text-sm font-semibold hover:text-lime">{user.name}</Link>
           <p className="truncate text-xs text-fg-3">{user.email}</p>
           <div className="mt-3 flex gap-2">
             <Link to="/" className="btn btn-sm btn-outline flex-1"><ExternalLink size={14} />Shop</Link>

@@ -1,13 +1,13 @@
 import { Router } from 'express';
 import { LOW_STOCK_THRESHOLD, VAT_RATE } from '../../src/constants/pricing';
 import { categories, getCategory, brands } from '../../src/data/taxonomy';
-import { couponInputSchema, customerUpdateSchema, orderUpdateSchema, productInputSchema, reviewModerationSchema, settingsInputSchema, stockAdjustSchema } from '../../src/features/admin/schemas';
+import { adminProfileSchema, couponInputSchema, customerUpdateSchema, orderUpdateSchema, productInputSchema, reviewModerationSchema, settingsInputSchema, stockAdjustSchema, userCreateSchema } from '../../src/features/admin/schemas';
 import { getSettings, saveSettings } from '../settings';
 import type { Product } from '../../src/types';
-import { requireAdmin } from '../auth';
+import { hashPassword, requireAdmin } from '../auth';
 import { PRODUCT_COLS, productColumns, toCoupon, toCustomer, toOrder, toProduct, toReview, type DB } from '../db';
-import { HttpError, intParam, notFound, parse, strParam } from '../http';
-import { allowedNext, getOrder, updateOrder } from '../services/orders';
+import { ah, HttpError, intParam, notFound, parse, strParam } from '../http';
+import { allowedNext, getOrder, newId, updateOrder } from '../services/orders';
 
 type Row = Record<string, unknown>;
 const DAY = 86_400_000;
@@ -214,11 +214,43 @@ export function adminRoutes(db: DB) {
     res.json({ customer: toCustomer(db, u), orders });
   });
 
-  r.patch('/customers/:id', (req, res) => {
+  const emailTaken = (email: string, exceptId = '') => !!db.prepare('SELECT 1 FROM users WHERE email = ? COLLATE NOCASE AND id != ?').get(email, exceptId);
+  const taken = () => new HttpError(409, 'Another account already uses this email.', { email: 'Another account already uses this email.' });
+
+  /** Add a customer or a staff member (role "admin"). */
+  r.post('/customers', ah(async (req, res) => {
+    const v = parse(userCreateSchema, req.body);
+    if (emailTaken(v.email)) throw taken();
+    const id = newId('u');
+    db.prepare('INSERT INTO users (id, role, name, email, phone, date_of_birth, marketing, password_hash, created_at) VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?)')
+      .run(id, v.role, v.name, v.email.toLowerCase(), v.phone, v.dateOfBirth || null, await hashPassword(v.password), new Date().toISOString());
+    res.status(201).json({ customer: toCustomer(db, db.prepare('SELECT * FROM users WHERE id = ?').get(id) as Row) });
+  }));
+
+  /** Change another account's role, details or password. Admins change their own details under /admin/me. */
+  r.patch('/customers/:id', ah(async (req, res) => {
     const v = parse(customerUpdateSchema, req.body);
-    if (req.params.id === req.user!.id && v.role !== 'admin') throw new HttpError(400, 'You can’t remove your own admin access.');
-    if (db.prepare('UPDATE users SET role = ? WHERE id = ?').run(v.role, req.params.id).changes === 0) throw notFound('Customer not found.');
+    const self = req.params.id === req.user!.id;
+    if (!db.prepare('SELECT 1 FROM users WHERE id = ?').get(req.params.id)) throw notFound('Customer not found.');
+    if (self && v.role && v.role !== 'admin') throw new HttpError(400, 'You can’t remove your own admin access.');
+    if (self && v.password) throw new HttpError(400, 'Change your own password under My account.');
+    if (v.email && emailTaken(v.email, req.params.id)) throw taken();
+    const set: Record<string, unknown> = {};
+    if (v.role) set.role = v.role;
+    if (v.name) set.name = v.name;
+    if (v.email) set.email = v.email.toLowerCase();
+    if (v.phone !== undefined) set.phone = v.phone;
+    if (v.password) set.password_hash = await hashPassword(v.password);
+    if (Object.keys(set).length) db.prepare(`UPDATE users SET ${Object.keys(set).map((k) => `${k} = @${k}`).join(', ')} WHERE id = @id`).run({ ...set, id: req.params.id });
     res.json({ customer: toCustomer(db, db.prepare('SELECT * FROM users WHERE id = ?').get(req.params.id) as Row) });
+  }));
+
+  /** The signed-in admin's own name, sign-in email and phone. Their password goes through /account/password (needs the current one). */
+  r.put('/me', (req, res) => {
+    const v = parse(adminProfileSchema, req.body);
+    if (emailTaken(v.email, req.user!.id)) throw taken();
+    db.prepare('UPDATE users SET name = ?, email = ?, phone = ? WHERE id = ?').run(v.name, v.email.toLowerCase(), v.phone, req.user!.id);
+    res.json({ user: toCustomer(db, db.prepare('SELECT * FROM users WHERE id = ?').get(req.user!.id) as Row) });
   });
 
   /* ------------------------------------------------------------ coupons */

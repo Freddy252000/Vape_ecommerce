@@ -99,7 +99,7 @@ export function CouponForm({ subtotal }: { subtotal: number }) {
     <form onSubmit={apply} noValidate>
       <label htmlFor="coupon" className="label">Promo code</label>
       <div className="flex gap-2">
-        <input id="coupon" value={value} onChange={(e) => { setValue(e.target.value); setError(''); }} placeholder="e.g. WELCOME10" className={`input uppercase ${error ? 'input-error' : ''}`} aria-invalid={!!error} />
+        <input id="coupon" value={value} onChange={(e) => { setValue(e.target.value); setError(''); }} placeholder="Enter your code" className={`input uppercase ${error ? 'input-error' : ''}`} aria-invalid={!!error} />
         <button className="btn btn-md btn-outline h-12 shrink-0" disabled={!value.trim() || busy}>{busy ? <Loader2 size={16} className="animate-spin" /> : 'Apply'}</button>
       </div>
       {error && <p role="alert" className="mt-1.5 text-sm text-red-300">{error}</p>}

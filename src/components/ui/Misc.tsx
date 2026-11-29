@@ -96,6 +96,7 @@ export function PageHeader({ title, sub, children }: { title: string; sub?: stri
 }
 
 export function Rating({ value, count, light }: { value: number; count?: number; light?: boolean }) {
+  if (count === 0 || !value) return <span className={cn('inline-flex items-center gap-1 text-sm', light ? 'text-card-mute' : 'text-fg-3')}><Star size={14} aria-hidden />No reviews yet</span>;
   return (
     <span className="inline-flex items-center gap-1 text-sm" aria-label={`Rated ${value.toFixed(1)} out of 5${count ? ` from ${count} reviews` : ''}`}>
       <Star size={14} className="fill-amber-400 text-amber-400" />

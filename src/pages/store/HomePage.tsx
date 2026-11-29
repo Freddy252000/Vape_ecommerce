@@ -71,8 +71,8 @@ export default function HomePage() {
       <Link to="/register" className="mt-8 flex flex-col gap-4 overflow-hidden rounded-2xl border border-grape-400/40 bg-gradient-to-r from-blue-700/70 via-grape-700/70 to-grape-600/60 p-4 shadow-glow sm:flex-row sm:items-center sm:p-5">
         <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-night-900 ring-2 ring-cyan-400/60"><BadgePercent size={30} className="text-lime" /></span>
         <div className="flex-1">
-          <p className="font-display text-3xl font-extrabold uppercase leading-none">10% off your first order</p>
-          <p className="mt-1 text-fg-2">Create an account and use code <b className="text-fg">WELCOME10</b> at checkout. Free delivery over {formatMoney(FREE_SHIPPING_THRESHOLD)}.</p>
+          <p className="font-display text-3xl font-extrabold uppercase leading-none">Create your account</p>
+          <p className="mt-1 text-fg-2">Save your addresses, track orders and check out faster. Free delivery over {formatMoney(FREE_SHIPPING_THRESHOLD)}.</p>
         </div>
         <span className="btn btn-lg btn-lime h-auto min-h-[52px] self-start whitespace-normal py-2 text-left sm:self-auto">Create an account<ChevronRight size={20} /></span>
       </Link>

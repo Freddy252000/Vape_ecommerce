@@ -35,6 +35,8 @@ const A = {
   Coupons: lazy(() => import('@/pages/admin/CouponsAdminPage')),
   Reviews: lazy(() => import('@/pages/admin/ReviewsAdminPage')),
   Settings: lazy(() => import('@/pages/admin/SettingsAdminPage')),
+  Staff: lazy(() => import('@/pages/admin/StaffAdminPage')),
+  Account: lazy(() => import('@/pages/admin/AdminAccountPage')),
 };
 
 const Fallback = () => <div className="container-x space-y-4 py-10"><Skeleton className="h-12 w-1/3" /><Skeleton className="h-72 w-full" /></div>;
@@ -80,6 +82,8 @@ export const routes: RouteObject[] = [
       { path: 'coupons', element: s(<A.Coupons />) },
       { path: 'reviews', element: s(<A.Reviews />) },
       { path: 'settings', element: s(<A.Settings />) },
+      { path: 'staff', element: s(<A.Staff />) },
+      { path: 'account', element: s(<A.Account />) },
     ],
   },
 ];

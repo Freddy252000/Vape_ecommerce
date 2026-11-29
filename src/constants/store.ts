@@ -6,7 +6,8 @@ export const DEFAULT_SETTINGS: StoreSettings = {
   tagline: 'Big flavour. Fair prices. Fast delivery.',
   aboutText: 'Vape kits, pods and e-liquids delivered across the UK and Ireland. Get new-flavour drops and offers by email.',
   footerText: 'Not for sale to persons under 18. No real orders or payments are processed. Products shown are fictional.',
-  logoUrl: '',
+  /** Built-in logo (public/brand). An upload in Admin → Settings replaces it. */
+  logoUrl: '/brand/cherry-retail.png',
   contactName: '', email: '', phone: '', whatsapp: '', openingHours: '',
   addressLine1: '', addressLine2: '', city: '', postcode: '', country: 'United Kingdom',
   companyName: '', companyNumber: '', vatNumber: '',

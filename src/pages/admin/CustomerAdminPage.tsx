@@ -1,6 +1,7 @@
+import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { Mail, Phone, ShieldCheck } from 'lucide-react';
+import { Mail, Pencil, Phone, ShieldCheck } from 'lucide-react';
 import { useApi } from '@/features/admin/useApi';
 import { api, errorMessage } from '@/services/api/client';
 import { confirm } from '@/store/confirmStore';
@@ -9,6 +10,7 @@ import { ageOn } from '@/features/checkout/schemas';
 import { AdminHeader, Card, ErrorNote, StatTile, Table } from '@/components/admin/AdminUi';
 import { PaymentPill, StatusPill } from '@/components/common/OrderBits';
 import { Breadcrumbs, Skeleton } from '@/components/ui/Misc';
+import { UserModal } from '@/components/admin/UserModal';
 import { formatMoney } from '@/utils/money';
 import { formatDate } from '@/utils/format';
 import type { Customer, Order } from '@/types';
@@ -17,6 +19,7 @@ export default function CustomerAdminPage() {
   const { id } = useParams();
   const me = useCurrentCustomer();
   const { data, setData, loading, error, reload } = useApi<{ customer: Customer; orders: Order[] }>(`/admin/customers/${id}`);
+  const [editing, setEditing] = useState(false);
   if (error) return <ErrorNote message={error} retry={reload} />;
   if (loading || !data) return <div className="space-y-4"><Skeleton className="h-12 w-1/2" /><Skeleton className="h-64" /></div>;
   const { customer: c, orders } = data;
@@ -24,15 +27,21 @@ export default function CustomerAdminPage() {
   const spent = live.reduce((s, o) => s + o.totals.total, 0);
   const toggleRole = async () => {
     const role = c.role === 'admin' ? 'customer' : 'admin';
-    if (!(await confirm({ title: role === 'admin' ? `Give ${c.name} admin access?` : `Remove admin access from ${c.name}?`, body: role === 'admin' ? 'They will be able to see every order and customer and change products, prices and stock.' : 'They will become a regular customer account.', confirmLabel: role === 'admin' ? 'Make admin' : 'Remove access', tone: role === 'admin' ? 'default' : 'danger' }))) return;
+    if (!(await confirm({ title: role === 'admin' ? `Make ${c.name} a staff member?` : `Remove ${c.name} from staff?`, body: role === 'admin' ? 'They will be able to see every order and customer and change products, prices and stock.' : 'They will become a regular customer account.', confirmLabel: role === 'admin' ? 'Make staff' : 'Remove access', tone: role === 'admin' ? 'default' : 'danger' }))) return;
     try { const r = await api.patch<{ customer: Customer }>(`/admin/customers/${c.id}`, { role }); setData({ ...data, customer: r.customer }); toast.success('Role updated'); }
     catch (e) { toast.error(errorMessage(e)); }
   };
   return (
     <>
       <Breadcrumbs items={[{ label: 'Customers', to: '/admin/customers' }, { label: c.name }]} />
-      <AdminHeader title={c.name} sub={<>Joined {formatDate(c.createdAt, { day: 'numeric', month: 'long', year: 'numeric' })}{c.role === 'admin' && <span className="ml-2 inline-flex items-center gap-1 rounded bg-grape-600/40 px-1.5 text-xs font-bold text-grape-300"><ShieldCheck size={12} />Admin</span>}</>}>
-        {c.id !== me?.id && <button onClick={toggleRole} className="btn btn-md btn-outline">{c.role === 'admin' ? 'Remove admin access' : 'Make admin'}</button>}
+      {editing && <UserModal role={c.role} user={c} onClose={() => setEditing(false)} onSaved={(customer) => { setEditing(false); setData({ ...data, customer }); }} />}
+      <AdminHeader title={c.name} sub={<>Joined {formatDate(c.createdAt, { day: 'numeric', month: 'long', year: 'numeric' })}{c.role === 'admin' && <span className="ml-2 inline-flex items-center gap-1 rounded bg-grape-600/40 px-1.5 text-xs font-bold text-grape-300"><ShieldCheck size={12} />Staff</span>}</>}>
+        {c.id === me?.id ? <Link to="/admin/account" className="btn btn-md btn-outline"><Pencil size={16} />My account</Link> : (
+          <>
+            <button onClick={() => setEditing(true)} className="btn btn-md btn-lime"><Pencil size={16} />Edit details</button>
+            <button onClick={toggleRole} className="btn btn-md btn-outline">{c.role === 'admin' ? 'Remove from staff' : 'Make staff'}</button>
+          </>
+        )}
       </AdminHeader>
       <div className="grid gap-3 sm:grid-cols-3">
         <StatTile label="Lifetime spend" value={formatMoney(spent)} />
