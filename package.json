@@ -13,8 +13,9 @@
     "build": "tsc -b && tsc -p server/tsconfig.json && vite build",
     "start": "cross-env NODE_ENV=production tsx server/index.ts",
     "db:reset": "tsx server/reset.ts",
-    "typecheck": "tsc -b --noEmit && tsc -p server/tsconfig.json",
+    "typecheck": "tsc -b --noEmit && tsc -p server/tsconfig.json && tsc -p tsconfig.test.json",
     "test": "vitest run",
+    "package:godaddy": "npm run build && powershell -NoProfile -ExecutionPolicy Bypass -File scripts/make-upload.ps1",
     "preview": "vite preview"
   },
   "dependencies": {

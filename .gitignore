@@ -6,3 +6,6 @@ dist-preview
 # SQLite database (re-created and seeded on first run)
 server/data/
 .env
+
+# GoDaddy app upload package
+cherry-retail-upload.zip
