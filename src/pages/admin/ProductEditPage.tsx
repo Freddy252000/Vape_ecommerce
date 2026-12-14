@@ -9,7 +9,7 @@ import { api, ApiError, errorMessage } from '@/services/api/client';
 import { grossMarginPercent } from '@/services/pricing';
 import { refreshCatalog } from '@/store/catalogStore';
 import { confirm } from '@/store/confirmStore';
-import { brands, categories } from '@/data/taxonomy';
+import { brands, categories, departmentOf } from '@/data/taxonomy';
 import { AdminHeader, Card, ErrorNote } from '@/components/admin/AdminUi';
 import { CheckboxField, SelectField, TextAreaField, TextField } from '@/components/forms/Field';
 import { ModelImage } from '@/components/product/ModelImage';
@@ -29,7 +29,7 @@ interface FormValues {
 }
 type LogRow = { delta: number; reason: string; note: string | null; at: string; by: string | null };
 
-const KIND_FOR: Record<string, ModelKind> = { 'ready-to-vape': 'stick', 'prefilled-pods': 'pods', 'pod-kits': 'podkit', 'nic-salts': 'bottle', shortfills: 'chubby', coils: 'coil' };
+const KIND_FOR: Record<string, ModelKind> = { 'ready-to-vape': 'stick', 'prefilled-pods': 'pods', 'pod-kits': 'podkit', 'nic-salts': 'bottle', shortfills: 'chubby', coils: 'coil', drinks: 'can', chocolates: 'bar', sweets: 'pouch', crisps: 'tube' };
 const pounds = (p?: number | null) => (p ? (p / 100).toFixed(2) : '');
 const pence = (s: string) => Math.round(Number(s.replace(/[£,\s]/g, '')) * 100);
 
@@ -70,7 +70,11 @@ function Editor({ product, log, onSaved, reloadLog }: { product?: Product; log: 
   const navigate = useNavigate();
   const { register, handleSubmit, watch, setValue, setError, reset, formState: { errors, isDirty, isSubmitting } } = useForm<FormValues>({ defaultValues: toForm(product) });
   const v = watch();
-  useEffect(() => { if (!product) setValue('kind', KIND_FOR[v.categorySlug] ?? 'stick'); }, [v.categorySlug]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (product) return;
+    setValue('kind', KIND_FOR[v.categorySlug] ?? 'stick');
+    if (departmentOf(v.categorySlug) === 'sweets') { setValue('nicType', 'none'); setValue('nicotine', 'Food & drink'); }
+  }, [v.categorySlug]); // eslint-disable-line react-hooks/exhaustive-deps
   const preview = toInput(v);
   const margin = grossMarginPercent({ price: preview.price, cost: preview.cost });
 
@@ -135,7 +139,7 @@ function Editor({ product, log, onSaved, reloadLog }: { product?: Product; log: 
           <Card title="3D model">
             <div className="grid gap-4 sm:grid-cols-[1fr_160px]">
               <div className="grid gap-4 sm:grid-cols-2">
-                <SelectField label="Model shape" options={[{ value: 'stick', label: 'Ready-to-vape' }, { value: 'pods', label: 'Pod pack' }, { value: 'podkit', label: 'Pod kit' }, { value: 'bottle', label: '10ml bottle' }, { value: 'chubby', label: '100ml shortfill' }, { value: 'coil', label: 'Coil pack' }]} {...register('kind')} />
+                <SelectField label="Model shape" options={[{ value: 'stick', label: 'Ready-to-vape' }, { value: 'pods', label: 'Pod pack' }, { value: 'podkit', label: 'Pod kit' }, { value: 'bottle', label: '10ml bottle' }, { value: 'chubby', label: '100ml shortfill' }, { value: 'coil', label: 'Coil pack' }, { value: 'can', label: 'Drinks can' }, { value: 'bar', label: 'Chocolate bar' }, { value: 'pouch', label: 'Sweets pouch' }, { value: 'tube', label: 'Crisp tube' }]} {...register('kind')} />
                 {(['body', 'accent', 'liquid'] as const).map((k) => (
                   <div key={k}><label htmlFor={`f-${k}`} className="label capitalize">{k} colour</label><div className="flex gap-2"><input type="color" aria-label={`${k} colour picker`} value={/^#[0-9a-f]{6}$/i.test(v[k]) ? v[k] : '#000000'} onChange={(e) => setValue(k, e.target.value, { shouldDirty: true })} className="h-12 w-12 shrink-0 cursor-pointer rounded-xl border border-white/15 bg-transparent" /><input id={`f-${k}`} {...register(k)} className="input" /></div>{err(k) && <p role="alert" className="mt-1.5 text-sm text-red-300">{err(k)}</p>}</div>
                 ))}

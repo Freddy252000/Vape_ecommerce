@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { computeTotals, dealPercent, grossMarginPercent, netOf, priceLines, shippingCost, validateCoupon, vatIncluded } from '@/services/pricing';
 import { products } from '@/data/catalog';
-import { brands, categories } from '@/data/taxonomy';
+import { brands, categories, departmentOf } from '@/data/taxonomy';
+import { detectCardBrand, formatCardNumber, formatExpiry } from '@/utils/cards';
 import type { Coupon } from '@/types';
 
 /** Test promo codes (the shop itself ships with none). */
@@ -19,9 +20,10 @@ import { couponInputSchema, productInputSchema } from '@/features/admin/schemas'
 const byId = (id: string) => products.find((p) => p.id === id);
 
 describe('catalogue', () => {
-  it('contains only vape products, all linked and well-formed', () => {
-    expect(products).toHaveLength(40);
-    expect(categories.map((c) => c.slug)).toEqual(['ready-to-vape', 'prefilled-pods', 'pod-kits', 'nic-salts', 'shortfills', 'coils']);
+  it('contains vapes and sweets, all linked and well-formed', () => {
+    expect(products).toHaveLength(67);
+    expect(categories.map((c) => c.slug)).toEqual(['ready-to-vape', 'prefilled-pods', 'pod-kits', 'nic-salts', 'shortfills', 'coils', 'drinks', 'chocolates', 'sweets', 'crisps']);
+    expect(products.filter((p) => departmentOf(p.categorySlug) === 'vapes')).toHaveLength(40);
     for (const p of products) {
       expect(categories.some((c) => c.slug === p.categorySlug)).toBe(true);
       expect(brands.some((b) => b.id === p.brandId)).toBe(true);
@@ -31,8 +33,22 @@ describe('catalogue', () => {
       expect(p.description.length).toBeGreaterThan(60);
       expect(p.barcode).toMatch(/^\d{13}$/);
     }
-    expect(new Set(products.map((p) => p.id)).size).toBe(40);
-    expect(new Set(products.map((p) => p.sku)).size).toBe(40);
+    expect(new Set(products.map((p) => p.id)).size).toBe(67);
+    expect(new Set(products.map((p) => p.sku)).size).toBe(67);
+    // Vape IDs are unchanged (v001…v040); sweets use their own s-prefix so they never clash with admin-created v-IDs.
+    expect(products.filter((p) => departmentOf(p.categorySlug) === 'vapes').every((p) => /^v0[0-4]\d$/.test(p.id))).toBe(true);
+    expect(products.filter((p) => departmentOf(p.categorySlug) === 'sweets').every((p) => /^s\d{3}$/.test(p.id))).toBe(true);
+  });
+  it('keeps sweets nicotine-free, with allergen information and their brands', () => {
+    const sweets = products.filter((p) => departmentOf(p.categorySlug) === 'sweets');
+    expect(sweets).toHaveLength(27);
+    for (const p of sweets) {
+      expect(p.nicType).toBe('none');
+      expect(p.specs.Allergens).toBeTruthy();
+      expect(brands.find((b) => b.id === p.brandId)?.department).toBe('sweets');
+    }
+    expect(queryProducts(products, { department: 'sweets' }).total).toBe(27);
+    expect(queryProducts(products, { department: 'vapes', categories: ['chocolates'] }).total).toBe(0);
   });
   it('respects UK TPD limits and the single-use ban', () => {
     for (const p of products.filter((x) => x.categorySlug === 'nic-salts')) expect(Number(p.nicotine.match(/\d+/)![0])).toBeLessThanOrEqual(20);
@@ -87,6 +103,23 @@ describe('retail pricing (VAT inclusive)', () => {
 
 describe('validation', () => {
   const base = { fullName: 'Sam Patel', email: 'sam@example.com', phone: '07700 900123', line1: '14 High Street', city: 'Leeds', postcode: 'LS1 4DY', country: 'United Kingdom' as const, shippingMethod: 'standard' as const, ageConfirm: true as const };
+  it('detects and formats card numbers', () => {
+    expect(detectCardBrand('4242 4242')).toBe('visa');
+    expect(detectCardBrand('5555 5555')).toBe('mastercard');
+    expect(detectCardBrand('2221 0000')).toBe('mastercard');
+    expect(detectCardBrand('3782 822463')).toBe('amex');
+    expect(detectCardBrand('6011 1111')).toBe('discover');
+    expect(detectCardBrand('3056 9309')).toBe('diners');
+    expect(detectCardBrand('6200 0000')).toBe('unionpay');
+    expect(detectCardBrand('6759 6498')).toBe('maestro');
+    expect(detectCardBrand('')).toBeNull();
+    expect(formatCardNumber('4242424242424242999')).toBe('4242 4242 4242 4242 999');
+    expect(formatCardNumber('378282246310005')).toBe('3782 822463 10005');
+    expect(formatExpiry('12')).toBe('12 / ');
+    expect(formatExpiry('1225')).toBe('12 / 25');
+    expect(formatExpiry('4')).toBe('04 / ');
+    expect(formatExpiry('12 /', '12 / ')).toBe('1');
+  });
   it('validates postcodes, Eircodes and test cards', () => {
     expect(validPostcode('LS1 4DY')).toBe(true);
     expect(validPostcode('sw1a1aa')).toBe(true);
@@ -94,6 +127,11 @@ describe('validation', () => {
     expect(validPostcode('12345')).toBe(false);
     expect(luhn('4242 4242 4242 4242')).toBe(true);
     expect(checkoutSchema.safeParse({ ...base, paymentMethod: 'paypal' }).success).toBe(true);
+    expect(checkoutSchema.safeParse({ ...base, paymentMethod: 'applepay' }).success).toBe(true);
+    expect(checkoutSchema.safeParse({ ...base, paymentMethod: 'card', cardName: 'Sam', cardNumber: '4242 4242 4242 4242', cardExpiry: '12 / 30', cardCvc: '123' }).success).toBe(true);
+    // Amex needs a 4-digit security code
+    expect(checkoutSchema.safeParse({ ...base, paymentMethod: 'card', cardName: 'Sam', cardNumber: '3782 822463 10005', cardExpiry: '12/30', cardCvc: '123' }).success).toBe(false);
+    expect(checkoutSchema.safeParse({ ...base, paymentMethod: 'card', cardName: 'Sam', cardNumber: '3782 822463 10005', cardExpiry: '12/30', cardCvc: '1234' }).success).toBe(true);
     expect(checkoutSchema.safeParse({ ...base, paymentMethod: 'paypal', ageConfirm: false }).success).toBe(false);
     expect(checkoutSchema.safeParse({ ...base, paymentMethod: 'card', cardName: 'S', cardNumber: '1', cardExpiry: '01/20', cardCvc: '1' }).success).toBe(false);
   });

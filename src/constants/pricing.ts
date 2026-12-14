@@ -15,4 +15,6 @@ export const LOW_STOCK_THRESHOLD = 25;
 export const PAYMENT_LABELS: Record<PaymentMethod, string> = {
   card: 'Card (simulated)',
   paypal: 'PayPal (demo)',
+  applepay: 'Apple Pay (demo)',
+  googlepay: 'Google Pay (demo)',
 };

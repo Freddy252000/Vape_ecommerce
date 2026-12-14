@@ -2,7 +2,9 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { AddressInfo } from 'node:net';
 import type { Server } from 'node:http';
 import { openDb, type DB } from '../db';
-import { removeDemoData, seed } from '../seed';
+import { addCatalogUpdates, removeDemoData, seed } from '../seed';
+import { products as catalog } from '../../src/data/catalog';
+import { PRODUCT_COLS, productColumns } from '../db';
 import { createApp } from '../app';
 import { ADMIN_EMAIL, ADMIN_PASSWORD } from '../../src/data/customers';
 
@@ -45,11 +47,27 @@ beforeAll(async () => {
 });
 afterAll(() => { server?.close(); db?.close(); });
 
+describe('catalogue updates', () => {
+  it('adds the sweets range once to a database seeded with vapes only', () => {
+    const old = openDb(':memory:');
+    const ins = old.prepare(`INSERT INTO products (${PRODUCT_COLS.join(',')}) VALUES (${PRODUCT_COLS.map((c) => `@${c}`).join(',')})`);
+    for (const p of catalog.filter((x) => x.id.startsWith('v'))) ins.run(productColumns(p));
+    expect(addCatalogUpdates(old)).toBe(27);
+    old.prepare("DELETE FROM products WHERE id = 's001'").run();
+    expect(addCatalogUpdates(old)).toBe(0); // runs once: a product the admin deleted stays deleted
+    expect((old.prepare('SELECT COUNT(*) n FROM products').get() as { n: number }).n).toBe(66);
+    old.close();
+  });
+  it('does nothing on a freshly seeded database', () => {
+    expect(addCatalogUpdates(db)).toBe(0);
+  });
+});
+
 describe('catalogue API', () => {
   it('lists active products without cost prices', async () => {
     const r = await call<{ products: Product[] }>('GET', '/catalog');
     expect(r.status).toBe(200);
-    expect(r.body.products).toHaveLength(40);
+    expect(r.body.products).toHaveLength(67);
     expect(r.body.products.every((p) => p.cost === undefined && p.active === undefined)).toBe(true);
   });
   it('validates promo codes on the server', async () => {
@@ -132,7 +150,7 @@ describe('admin', () => {
   it('reports dashboard stats', async () => {
     const r = await call<{ current: { revenue: number; orders: number }; daily: unknown[]; byCategory: unknown[] }>('GET', '/admin/stats?days=30', undefined, adminToken);
     expect(r.body.daily).toHaveLength(30);
-    expect(r.body.byCategory).toHaveLength(6);
+    expect(r.body.byCategory).toHaveLength(10);
     expect(r.body.current.orders).toBeGreaterThan(0);
   });
   it('moves orders through allowed statuses only', async () => {

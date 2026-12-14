@@ -2,17 +2,18 @@ import { useCallback, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { SORT_OPTIONS, type SortValue } from '@/constants/catalog';
 import type { ProductQuery } from '@/services/repositories/productRepository';
-import type { NicType } from '@/types';
+import type { Department, NicType } from '@/types';
 
 const list = (v: string | null) => (v ? v.split(',').filter(Boolean) : []);
 const num = (v: string | null) => (v && !Number.isNaN(Number(v)) ? Number(v) : undefined);
 
-export function useShopParams(fixed: { category?: string; deals?: boolean } = {}) {
+export function useShopParams(fixed: { category?: string; deals?: boolean; department?: Department } = {}) {
   const [params, setParams] = useSearchParams();
   const query: ProductQuery = useMemo(() => {
     const sort = params.get('sort') as SortValue | null;
     return {
       q: params.get('q') ?? undefined,
+      department: fixed.department,
       categories: fixed.category ? [fixed.category] : list(params.get('category')),
       brands: list(params.get('brand')),
       nic: list(params.get('nic')) as NicType[],
@@ -22,7 +23,7 @@ export function useShopParams(fixed: { category?: string; deals?: boolean } = {}
       sort: sort && SORT_OPTIONS.some((o) => o.value === sort) ? sort : 'featured',
       page: num(params.get('page')) ?? 1,
     };
-  }, [params, fixed.category, fixed.deals]);
+  }, [params, fixed.category, fixed.deals, fixed.department]);
 
   const update = useCallback((patch: Record<string, string | string[] | number | boolean | undefined | null>, keepPage = false) => {
     setParams((prev) => {

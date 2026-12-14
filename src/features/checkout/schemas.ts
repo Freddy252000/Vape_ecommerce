@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { MAX_QTY_PER_LINE } from '@/constants/pricing';
+import { cvcLength, detectCardBrand } from '@/utils/cards';
 
 /** Shared by the browser forms and the Node API, so both validate the same way. */
 
@@ -41,7 +42,7 @@ const contactAndAddress = {
   postcode: z.string().trim().refine(validPostcode, 'Enter a UK postcode (LS1 4DY) or Eircode (D02 X285).'),
   country: z.enum(COUNTRIES),
   shippingMethod: z.enum(['standard', 'nextday']),
-  paymentMethod: z.enum(['card', 'paypal']),
+  paymentMethod: z.enum(['card', 'paypal', 'applepay', 'googlepay']),
   saveAddress: z.boolean().optional(),
   ageConfirm: z.literal(true, { errorMap: () => ({ message: 'Confirm you are 18 or over.' }) }),
 };
@@ -53,11 +54,12 @@ export const checkoutSchema = z.object({
 }).superRefine((v, ctx) => {
   if (v.paymentMethod !== 'card') return;
   if (!v.cardName || v.cardName.trim().length < 2) ctx.addIssue({ path: ['cardName'], code: 'custom', message: 'Enter the name on the card.' });
-  if (!v.cardNumber || !luhn(v.cardNumber)) ctx.addIssue({ path: ['cardNumber'], code: 'custom', message: 'Enter a valid test card number, such as 4242 4242 4242 4242.' });
+  if (!v.cardNumber || !luhn(v.cardNumber)) ctx.addIssue({ path: ['cardNumber'], code: 'custom', message: 'Enter a valid card number.' });
   const m = /^(\d{2})\s*\/\s*(\d{2})$/.exec(v.cardExpiry ?? '');
   const now = new Date();
   if (!(m && +m[1] >= 1 && +m[1] <= 12 && new Date(2000 + +m[2], +m[1], 0) >= new Date(now.getFullYear(), now.getMonth(), 1))) ctx.addIssue({ path: ['cardExpiry'], code: 'custom', message: 'Enter a future expiry date as MM/YY.' });
-  if (!/^\d{3,4}$/.test(v.cardCvc ?? '')) ctx.addIssue({ path: ['cardCvc'], code: 'custom', message: 'Enter the 3- or 4-digit security code.' });
+  const len = cvcLength(detectCardBrand(v.cardNumber ?? ''));
+  if (!new RegExp(`^\\d{${len}}$`).test(v.cardCvc ?? '')) ctx.addIssue({ path: ['cardCvc'], code: 'custom', message: `Enter the ${len}-digit security code.` });
 });
 export type CheckoutValues = z.infer<typeof checkoutSchema>;
 
@@ -67,6 +69,7 @@ export const orderRequestSchema = z.object({
   items: z.array(z.object({ productId: z.string().min(1).max(40), quantity: z.number().int().min(1).max(MAX_QTY_PER_LINE) })).min(1, 'Your basket is empty.').max(50),
   couponCode: z.string().trim().max(30).optional().nullable(),
   cardLast4: z.string().regex(/^\d{4}$/).optional(),
+  cardBrand: z.enum(['visa', 'mastercard', 'maestro', 'amex', 'discover', 'diners', 'unionpay', 'jcb']).optional(),
 });
 export type OrderRequest = z.infer<typeof orderRequestSchema>;
 

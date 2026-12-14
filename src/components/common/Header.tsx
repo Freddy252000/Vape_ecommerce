@@ -10,11 +10,12 @@ import { cn } from '@/utils/format';
 
 export const NAV = [
   { to: '/shop', label: 'All products' },
-  { to: '/category/ready-to-vape', label: 'Ready-to-Vape' },
-  { to: '/category/pod-kits', label: 'Pod Kits' },
-  { to: '/category/nic-salts', label: 'Nic Salts' },
+  { to: '/vapes', label: 'Vapes' },
+  { to: '/sweets', label: 'Sweets & Snacks' },
+  { to: '/category/drinks', label: 'Drinks' },
+  { to: '/category/chocolates', label: 'Chocolates' },
+  { to: '/category/crisps', label: 'Crisps' },
   { to: '/deals', label: 'Deals' },
-  { to: '/category/shortfills', label: 'Shortfills' },
 ];
 
 export const CountBadge = ({ n, bump }: { n: number; bump?: boolean }) => n > 0 ? (

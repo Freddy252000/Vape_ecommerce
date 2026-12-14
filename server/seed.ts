@@ -1,5 +1,6 @@
 import bcrypt from 'bcryptjs';
 import { products } from '../src/data/catalog';
+import { departmentOf } from '../src/data/taxonomy';
 import { ADMIN_EMAIL, ADMIN_PASSWORD } from '../src/data/customers';
 import { PRODUCT_COLS, productColumns, type DB } from './db';
 
@@ -10,12 +11,31 @@ export async function seed(db: DB) {
   const adminHash = await bcrypt.hash(ADMIN_PASSWORD, 10); // outside the transaction: bcrypt is async
 
   db.transaction(() => {
+    db.exec('CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)');
+    db.prepare("INSERT OR IGNORE INTO meta (key, value) VALUES ('catalog_sweets_v1', ?)").run(new Date().toISOString()); // a fresh seed already includes them
     const insP = db.prepare(`INSERT INTO products (${PRODUCT_COLS.join(',')}) VALUES (${PRODUCT_COLS.map((c) => `@${c}`).join(',')})`);
     for (const p of products) insP.run({ ...productColumns(p), rating: 0, review_count: 0 }); // ratings come from real reviews only
     db.prepare('INSERT INTO users (id, role, name, email, phone, date_of_birth, marketing, password_hash, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
       .run('u-admin', 'admin', 'Store Admin', ADMIN_EMAIL, '', null, 0, adminHash, new Date().toISOString());
   })();
   return true;
+}
+
+/**
+ * Adds catalogue products introduced after a database was first seeded (the sweets & snacks range).
+ * Runs once per catalogue release; products the admin later deletes are not re-added.
+ */
+export function addCatalogUpdates(db: DB) {
+  const KEY = 'catalog_sweets_v1';
+  db.exec('CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)');
+  if (db.prepare('SELECT 1 FROM meta WHERE key = ?').get(KEY)) return 0;
+  return db.transaction(() => {
+    const ins = db.prepare(`INSERT OR IGNORE INTO products (${PRODUCT_COLS.join(',')}) VALUES (${PRODUCT_COLS.map((c) => `@${c}`).join(',')})`);
+    let added = 0;
+    for (const p of products.filter((x) => departmentOf(x.categorySlug) === 'sweets')) added += ins.run({ ...productColumns(p), rating: 0, review_count: 0 }).changes;
+    db.prepare('INSERT INTO meta (key, value) VALUES (?, ?)').run(KEY, new Date().toISOString());
+    return added;
+  })();
 }
 
 const DEMO_COUPONS = ['WELCOME10', 'SAVE5', 'FREEDEL', 'BUNDLE15', 'SUMMER20'];

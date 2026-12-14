@@ -26,7 +26,7 @@ export const productInputSchema = z.object({
   stock: z.number().int().min(0).max(1_000_000),
   sku: z.string().trim().min(3).max(30),
   barcode: z.string().regex(/^\d{13}$/, 'EAN-13 barcodes have 13 digits.'),
-  model: z.object({ kind: z.enum(['stick', 'pods', 'podkit', 'bottle', 'chubby', 'coil']), body: hex, accent: hex, liquid: hex.optional() }),
+  model: z.object({ kind: z.enum(['stick', 'pods', 'podkit', 'bottle', 'chubby', 'coil', 'can', 'bar', 'pouch', 'tube']), body: hex, accent: hex, liquid: hex.optional() }),
   tags: z.array(z.enum(['best-seller', 'new', 'top-rated', 'deal'])).max(4),
   active: z.boolean(),
 }).refine((v) => !v.wasPrice || v.wasPrice > v.price, { path: ['wasPrice'], message: 'The “was” price must be higher than the price.' });

@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
-import { Box, CircleDot, Droplet, FlaskConical, Layers, Zap } from 'lucide-react';
+import { Box, Candy, CircleDot, CupSoda, Cylinder, Droplet, FlaskConical, Layers, Zap, Cookie } from 'lucide-react';
 import { getThumbnail } from '@/three/thumbnails';
 import type { ModelLabel } from '@/three/models';
 import type { ModelKind, ModelSpec } from '@/types';
 import { cn } from '@/utils/format';
 
-const FALLBACK: Record<ModelKind, typeof Box> = { stick: Zap, pods: Layers, podkit: Box, bottle: Droplet, chubby: FlaskConical, coil: CircleDot };
+const FALLBACK: Record<ModelKind, typeof Box> = { stick: Zap, pods: Layers, podkit: Box, bottle: Droplet, chubby: FlaskConical, coil: CircleDot, can: CupSoda, bar: Cookie, pouch: Candy, tube: Cylinder };
 
 /** Renders a pre-rendered 3D snapshot of a product model, with a skeleton while it renders. */
 export function ModelImage({ spec, label, alt, className, angle, bg = true }: { spec: ModelSpec; label?: ModelLabel; alt: string; className?: string; angle?: number; bg?: boolean }) {

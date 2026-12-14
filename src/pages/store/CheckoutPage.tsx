@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useForm, type FieldErrors } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import toast from 'react-hot-toast';
-import { CreditCard, Loader2, Lock, ShoppingCart, UserRound, Wallet } from 'lucide-react';
+import { CircleHelp, Loader2, Lock, ShieldCheck, ShoppingCart, UserRound } from 'lucide-react';
 import { checkoutSchema, COUNTRIES, type CheckoutValues, type OrderRequest } from '@/features/checkout/schemas';
 import { useCartSummary } from '@/features/cart/useCartSummary';
 import { modelLabel } from '@/features/products/modelLabel';
@@ -12,7 +12,9 @@ import { useCurrentCustomer, useAuthStore } from '@/store/authStore';
 import { refreshCatalog } from '@/store/catalogStore';
 import { useCatalogLoading } from '@/hooks/useCatalog';
 import { api, ApiError, applyFieldErrors, errorMessage } from '@/services/api/client';
-import { PAYMENT_LABELS, SHIPPING_LABELS, SHIPPING_RATES } from '@/constants/pricing';
+import { SHIPPING_LABELS, SHIPPING_RATES } from '@/constants/pricing';
+import { ACCEPTED_CARDS, PaymentIcon, WalletButtonContent } from '@/components/common/PaymentIcons';
+import { cvcLength, detectCardBrand, formatCardNumber, formatExpiry } from '@/utils/cards';
 import { CheckboxField, SelectField, TextField } from '@/components/forms/Field';
 import { CouponForm, TotalsTable } from '@/components/cart/CartBits';
 import { ModelImage } from '@/components/product/ModelImage';
@@ -24,10 +26,7 @@ import { formatMoney } from '@/utils/money';
 import { cn, plural } from '@/utils/format';
 import type { Order, PaymentMethod } from '@/types';
 
-const PAY: { v: PaymentMethod; icon: typeof CreditCard; note: string }[] = [
-  { v: 'card', icon: CreditCard, note: 'Simulated. Use test card 4242 4242 4242 4242.' },
-  { v: 'paypal', icon: Wallet, note: 'Approved instantly (demo).' },
-];
+const WALLETS = [{ v: 'applepay', label: 'Apple Pay' }, { v: 'googlepay', label: 'Google Pay' }] as const;
 const FIELDS = ['fullName', 'email', 'phone', 'line1', 'city', 'county', 'postcode', 'country', 'shippingMethod', 'paymentMethod', 'ageConfirm'] as const;
 
 export default function CheckoutPage() {
@@ -81,6 +80,7 @@ function CheckoutForm({ navigate }: { navigate: ReturnType<typeof useNavigate> }
       items: items.filter((i) => lines.some((l) => l.product.id === i.productId)),
       couponCode: coupon?.code ?? null,
       cardLast4: v.paymentMethod === 'card' ? (cardNumber ?? '').replace(/\D/g, '').slice(-4) : undefined,
+      cardBrand: v.paymentMethod === 'card' ? detectCardBrand(cardNumber ?? '') ?? undefined : undefined,
     };
     setPlacing(true);
     try {
@@ -100,6 +100,17 @@ function CheckoutForm({ navigate }: { navigate: ReturnType<typeof useNavigate> }
     }
   };
   const onInvalid = (e: FieldErrors<CheckoutValues>) => { toast.error('Some details need fixing.'); document.getElementById(`f-${Object.keys(e)[0]}`)?.focus(); };
+  /** Express wallets: in this demo they use the details on the form and approve instantly. */
+  const payWith = (wallet: PaymentMethod) => {
+    const before = paymentMethod;
+    setValue('paymentMethod', wallet);
+    void handleSubmit(onSubmit, (e) => { setValue('paymentMethod', before); onInvalid(e); toast('Add your contact and delivery details first, then tap the button again.', { icon: 'ℹ️' }); })();
+  };
+  const cardNumber = watch('cardNumber') ?? '';
+  const brand = detectCardBrand(cardNumber);
+  const cardReg = register('cardNumber');
+  const expReg = register('cardExpiry');
+  const cvcReg = register('cardCvc');
   const Section = ({ n, t, children }: { n: number; t: string; children: React.ReactNode }) => (
     <section className="panel p-5" aria-labelledby={`s${n}`}><h2 id={`s${n}`} className="mb-4 flex items-center gap-3 text-2xl"><span className="flex h-8 w-8 items-center justify-center rounded-full bg-grape-600 font-display text-lg">{n}</span>{t}</h2>{children}</section>
   );
@@ -110,6 +121,18 @@ function CheckoutForm({ navigate }: { navigate: ReturnType<typeof useNavigate> }
       <h1 className="mb-6 text-5xl">Checkout</h1>
       <form noValidate onSubmit={handleSubmit(onSubmit, onInvalid)} className="grid gap-6 lg:grid-cols-[1fr_420px]">
         <div className="space-y-5">
+          <section aria-labelledby="express-h" className="panel p-5">
+            <h2 id="express-h" className="mb-3 text-center font-sans text-base font-medium normal-case text-fg-2">Express checkout</h2>
+            <div className="grid grid-cols-2 gap-3">
+              {WALLETS.map((w) => (
+                <button key={w.v} type="button" disabled={placing} onClick={() => payWith(w.v)} aria-label={`Pay with ${w.label}`}
+                  className="flex h-12 items-center justify-center rounded-xl bg-black ring-1 ring-white/20 transition hover:bg-neutral-900 disabled:opacity-60">
+                  <WalletButtonContent wallet={w.v} />
+                </button>
+              ))}
+            </div>
+            <div className="mt-4 flex items-center gap-3 text-sm font-semibold text-fg-3" aria-hidden><span className="h-px flex-1 bg-white/15" />OR<span className="h-px flex-1 bg-white/15" /></div>
+          </section>
           {!me && <p className="panel flex items-center gap-3 p-4"><UserRound className="shrink-0 text-lime" />Checking out as a guest. <Link to="/login?redirect=/checkout" className="link">Sign in</Link> to use saved addresses and track orders.</p>}
           {Section({ n: 1, t: 'Your details', children: (
             <div className="grid gap-4 sm:grid-cols-2">
@@ -158,24 +181,45 @@ function CheckoutForm({ navigate }: { navigate: ReturnType<typeof useNavigate> }
           ) })}
           {Section({ n: 4, t: 'Payment', children: (
             <>
+              <p className="-mt-2 mb-4 flex items-center gap-1.5 text-sm text-fg-2"><ShieldCheck size={16} className="text-lime" />All transactions are secure and encrypted.</p>
               <p className="mb-4 flex items-center gap-2 rounded-xl bg-amber-400/15 px-4 py-3 text-sm text-amber-100"><Lock size={15} className="shrink-0" />Demo store: no payment is taken. Don’t enter real card details.</p>
-              <div className="grid gap-3 sm:grid-cols-2">
-                {PAY.map(({ v, icon: I, note }) => (
-                  <label key={v} className={cn('flex cursor-pointer gap-3 rounded-xl border-2 p-4', paymentMethod === v ? 'border-lime bg-lime/10' : 'border-white/10')}>
-                    <input type="radio" value={v} {...register('paymentMethod')} className="mt-1 h-[18px] w-[18px] accent-lime" />
-                    <span><span className="flex items-center gap-2 font-semibold"><I size={17} />{PAYMENT_LABELS[v]}</span><span className="text-sm text-fg-2">{note}</span></span>
-                  </label>
-                ))}
+              <div className="overflow-hidden rounded-xl border border-white/15" role="radiogroup" aria-label="Payment method">
+                <label className={cn('flex cursor-pointer items-center gap-3 px-4 py-4', paymentMethod === 'card' ? 'bg-grape-600/25 ring-2 ring-inset ring-lime' : 'hover:bg-white/5')}>
+                  <input type="radio" value="card" {...register('paymentMethod')} className="h-[18px] w-[18px] accent-lime" />
+                  <span className="flex-1 font-semibold">Credit / debit card</span>
+                  <span className="flex items-center gap-1.5">
+                    {ACCEPTED_CARDS.slice(0, 3).map((c) => <PaymentIcon key={c} mark={c} className="h-6 ring-1 ring-black/10" />)}
+                    <span className="flex h-6 items-center rounded-[5px] bg-white px-1.5 text-xs font-bold text-card-ink" title={ACCEPTED_CARDS.slice(3).join(', ')}>+{ACCEPTED_CARDS.length - 3}</span>
+                  </span>
+                </label>
+                {paymentMethod === 'card' && (
+                  <div className="grid gap-4 border-t border-white/10 bg-night-950/40 p-4 sm:grid-cols-2">
+                    <div className="sm:col-span-2">
+                      <label htmlFor="f-cardNumber" className="label">Card number</label>
+                      <div className="relative">
+                        <input id="f-cardNumber" inputMode="numeric" autoComplete="off" placeholder="1234 1234 1234 1234" aria-invalid={!!errors.cardNumber} aria-describedby={errors.cardNumber ? 'f-cardNumber-err' : undefined}
+                          className={cn('input pr-16 tracking-wide', errors.cardNumber && 'input-error')} {...cardReg}
+                          onChange={(e) => { e.target.value = formatCardNumber(e.target.value); void cardReg.onChange(e); }} />
+                        <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center">{brand ? <PaymentIcon mark={brand} className="h-6 ring-1 ring-black/10" /> : <Lock size={18} className="text-fg-3" />}</span>
+                      </div>
+                      {errors.cardNumber && <p id="f-cardNumber-err" role="alert" className="mt-1.5 text-sm text-red-300">{errors.cardNumber.message}</p>}
+                    </div>
+                    <TextField label="Expiration date (MM / YY)" inputMode="numeric" autoComplete="off" placeholder="MM / YY" {...expReg} error={errors.cardExpiry?.message}
+                      onChange={(e) => { e.target.value = formatExpiry(e.target.value, watch('cardExpiry') ?? ''); void expReg.onChange(e); }} />
+                    <TextField label="Security code" inputMode="numeric" autoComplete="off" placeholder={brand === 'amex' ? '4 digits' : '3 digits'} maxLength={cvcLength(brand)} {...cvcReg} error={errors.cardCvc?.message}
+                      hint={<span className="inline-flex items-center gap-1"><CircleHelp size={14} />{brand === 'amex' ? '4 digits on the front of the card' : '3 digits on the back of the card'}</span>}
+                      onChange={(e) => { e.target.value = e.target.value.replace(/\D/g, ''); void cvcReg.onChange(e); }} />
+                    <TextField label="Name on card" autoComplete="off" className="sm:col-span-2" {...register('cardName')} error={errors.cardName?.message} />
+                    <button type="button" onClick={() => { setValue('cardName', watch('fullName') || 'Test Shopper'); setValue('cardNumber', '4242 4242 4242 4242'); setValue('cardExpiry', '12 / 30'); setValue('cardCvc', '123'); }} className="link justify-self-start text-sm sm:col-span-2">Fill in test card</button>
+                  </div>
+                )}
+                <label className={cn('flex cursor-pointer items-center gap-3 border-t border-white/10 px-4 py-4', paymentMethod === 'paypal' ? 'bg-grape-600/25 ring-2 ring-inset ring-lime' : 'hover:bg-white/5')}>
+                  <input type="radio" value="paypal" {...register('paymentMethod')} className="h-[18px] w-[18px] accent-lime" />
+                  <span className="flex-1 font-semibold">PayPal</span>
+                  <span className="rounded-[5px] bg-white px-2 py-0.5 text-sm font-extrabold italic"><span className="text-[#003087]">Pay</span><span className="text-[#009cde]">Pal</span></span>
+                </label>
+                {paymentMethod === 'paypal' && <p className="border-t border-white/10 bg-night-950/40 p-4 text-sm text-fg-2">After you place the order you’d normally be sent to PayPal to approve it. In this demo it’s approved instantly.</p>}
               </div>
-              {paymentMethod === 'card' && (
-                <div className="mt-4 grid gap-4 rounded-xl border border-white/10 p-4 sm:grid-cols-4">
-                  <TextField label="Name on card" autoComplete="off" className="sm:col-span-4" {...register('cardName')} error={errors.cardName?.message} />
-                  <TextField label="Test card number" inputMode="numeric" autoComplete="off" placeholder="4242 4242 4242 4242" className="sm:col-span-2" {...register('cardNumber')} error={errors.cardNumber?.message} />
-                  <TextField label="Expiry" placeholder="MM/YY" autoComplete="off" {...register('cardExpiry')} error={errors.cardExpiry?.message} />
-                  <TextField label="CVC" inputMode="numeric" autoComplete="off" placeholder="123" {...register('cardCvc')} error={errors.cardCvc?.message} />
-                  <button type="button" onClick={() => { setValue('cardName', watch('fullName') || 'Test Shopper'); setValue('cardNumber', '4242 4242 4242 4242'); setValue('cardExpiry', '12/30'); setValue('cardCvc', '123'); }} className="link justify-self-start text-sm sm:col-span-4">Fill in test card</button>
-                </div>
-              )}
             </>
           ) })}
         </div>

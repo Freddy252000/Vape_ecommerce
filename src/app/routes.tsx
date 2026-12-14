@@ -51,6 +51,8 @@ export const routes: RouteObject[] = [
       { path: '/shop', element: s(<L.Shop />) },
       { path: '/category/:slug', element: s(<L.Shop />) },
       { path: '/deals', element: s(<L.Shop deals />) },
+      { path: '/vapes', element: s(<L.Shop key="vapes" department="vapes" />) },
+      { path: '/sweets', element: s(<L.Shop key="sweets" department="sweets" />) },
       { path: '/product/:id', element: s(<L.Product />) },
       { path: '/cart', element: s(<L.Cart />) },
       { path: '/checkout', element: s(<L.Checkout />) },

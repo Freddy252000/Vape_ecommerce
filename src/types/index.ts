@@ -1,7 +1,7 @@
 /** All money values are integer pence. Retail prices include VAT; `cost` is ex VAT. */
 export type Pence = number;
 
-export type ModelKind = 'stick' | 'pods' | 'podkit' | 'bottle' | 'chubby' | 'coil';
+export type ModelKind = 'stick' | 'pods' | 'podkit' | 'bottle' | 'chubby' | 'coil' | 'can' | 'bar' | 'pouch' | 'tube';
 
 export interface ModelSpec {
   kind: ModelKind;
@@ -12,8 +12,15 @@ export interface ModelSpec {
 
 export type NicType = 'salt' | 'freebase' | 'none';
 
-export interface Category { slug: string; name: string; short: string; tagline: string; description: string; model: ModelSpec }
-export interface Brand { id: string; name: string; tagline: string }
+/** Top-level store sections: vapes and sweets are browsed separately. */
+export type Department = 'vapes' | 'sweets';
+
+export interface Category {
+  slug: string; name: string; short: string; tagline: string; description: string; department: Department; model: ModelSpec;
+  /** Background colour of the round "Pick a craving" tile on the home page. */
+  tint?: string;
+}
+export interface Brand { id: string; name: string; tagline: string; department: Department }
 
 export interface Product {
   id: string;
@@ -54,7 +61,7 @@ export interface Coupon { code: string; type: CouponType; value: number; minSubt
 export interface CartItem { productId: string; quantity: number }
 
 export type ShippingMethod = 'standard' | 'nextday';
-export type PaymentMethod = 'card' | 'paypal';
+export type PaymentMethod = 'card' | 'paypal' | 'applepay' | 'googlepay';
 
 export interface Address {
   id: string; label: string; fullName: string; phone: string;

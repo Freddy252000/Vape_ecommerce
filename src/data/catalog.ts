@@ -58,6 +58,31 @@ const T: Record<string, CatTemplate> = {
     highlights: () => ['5 coils per pack', 'Organic Japanese cotton', 'Kanthal or stainless mesh', 'Recyclable card packaging'],
     specs: (r) => ({ 'Pack size': '5 coils', Resistance: r[0].match(/\d\.\d+Ω/)?.[0] ?? '0.4Ω', Material: 'Stainless mesh', Wick: 'Organic cotton', Range: r[0].includes('0.15') ? '60–80W' : '25–40W' }),
   },
+  /* ------------------------------ sweets & snacks ------------------------------ */
+  drinks: {
+    kind: 'can', nicType: 'none', nicotine: 'Food & drink', meta: '330ml can', packSize: 1,
+    describe: (r) => `${r[3]} Best served ice cold. Sealed cans, shipped in protective packaging so they arrive without a dent.`,
+    highlights: () => ['Sealed, ready to drink', 'Best served chilled', 'Recyclable aluminium can', 'Shipped in protective packaging'],
+    specs: (r) => ({ Size: r[15]?.meta ?? '330ml can', Flavour: r[2], Storage: 'Store in a cool, dry place', Allergens: 'None', Origin: 'United Kingdom' }),
+  },
+  chocolates: {
+    kind: 'bar', nicType: 'none', nicotine: 'Food & drink', meta: '45g bar', packSize: 1,
+    describe: (r) => `${r[3]} Made with responsibly sourced cocoa. Packed with a cool pack in warm weather so it arrives in one piece.`,
+    highlights: () => ['Responsibly sourced cocoa', 'Suitable for vegetarians', 'Cool-packed in warm weather', 'Recyclable wrapper'],
+    specs: (r) => ({ Size: r[15]?.meta ?? '45g bar', Flavour: r[2], Allergens: 'Contains milk, soya. May contain nuts, wheat.', Storage: 'Store in a cool, dry place', Diet: 'Vegetarian' }),
+  },
+  sweets: {
+    kind: 'pouch', nicType: 'none', nicotine: 'Food & drink', meta: '150g pouch', packSize: 1,
+    describe: (r) => `${r[3]} A resealable sharing pouch, so the last one tastes as fresh as the first.`,
+    highlights: () => ['Resealable sharing pouch', 'No artificial colours', 'Great for sharing', 'Recyclable packaging'],
+    specs: (r) => ({ Size: r[15]?.meta ?? '150g pouch', Flavour: r[2], Allergens: 'Contains gelatine (pork). May contain milk.', Storage: 'Reseal after opening', Diet: 'Not suitable for vegetarians' }),
+  },
+  crisps: {
+    kind: 'tube', nicType: 'none', nicotine: 'Food & drink', meta: '165g tube', packSize: 1,
+    describe: (r) => `${r[3]} Stacked in a resealable tube so every crisp arrives whole.`,
+    highlights: () => ['Every crisp arrives whole', 'Resealable lid', 'Suitable for vegetarians', 'Great for sharing'],
+    specs: (r) => ({ Size: r[15]?.meta ?? '165g tube', Flavour: r[2], Allergens: 'Contains wheat, milk. May contain barley.', Storage: 'Reseal after opening', Diet: 'Vegetarian' }),
+  },
 };
 
 const brandName = (id: string) => brands.find((b) => b.id === id)?.name ?? id;
@@ -115,6 +140,41 @@ const rows: Record<string, Row[]> = {
     ['Voltaic Edge Coils 0.6Ω (5 pack)', 'voltaic', '', 'For the Vaporix Edge Mini; balanced flavour and vapour.', '#d1d5db', '#a3e635', '#f5deb3', 5.25, 6.25, 9.99, 4.3, 380, 1500, 2500, 90, { tags: ['deal'] }],
     ['Voltaic Pulse Coils 0.4Ω (5 pack)', 'voltaic', '', 'Restricted-DL mesh coils for the Kryo Pulse.', '#e5e7eb', '#38bdf8', '#f5deb3', 6.75, 0, 12.49, 4.4, 220, 12, 980, 45],
   ],
+  drinks: [
+    ['Fizz Lab Blue Raspberry Soda 330ml', 'fizzlab', 'Blue Raspberry', 'Sweet blue raspberry soda with a sherbet fizz.', '#2563eb', '#f472b6', '#60a5fa', 0.45, 0, 1.29, 4.7, 410, 1800, 9400, 60, { tags: ['best-seller'] }],
+    ['Fizz Lab Cherry Cola 330ml', 'fizzlab', 'Cherry Cola', 'Classic cola with a black cherry twist.', '#991b1b', '#fde047', '#f87171', 0.45, 0, 1.29, 4.6, 280, 1500, 6100, 90],
+    ['Fizz Lab Mango Passion 330ml', 'fizzlab', 'Mango Passion', 'Ripe mango and tangy passion fruit, lightly sparkling.', '#f59e0b', '#be185d', '#fcd34d', 0.45, 0, 1.29, 4.5, 190, 1200, 3800, 40],
+    ['Voltz Energy Original 500ml', 'voltz', 'Original', 'A tangy, fruity energy drink. High caffeine: not for children or pregnant women.', '#111827', '#a3e635', '#bef264', 0.7, 0, 1.79, 4.5, 350, 1400, 7200, 120, { meta: '500ml can', specs: { Size: '500ml can', Flavour: 'Original', Caffeine: '160mg per can (32mg/100ml)', Warning: 'High caffeine content. Not recommended for children or pregnant or breastfeeding women.', Allergens: 'None' } }],
+    ['Voltz Zero Energy Tropical 500ml', 'voltz', 'Tropical Zero', 'Pineapple and guava energy with zero sugar. High caffeine: not for children or pregnant women.', '#0ea5e9', '#fde047', '#7dd3fc', 0.7, 0, 1.79, 4.4, 160, 1100, 2900, 8, { tags: ['new'], meta: '500ml can · zero sugar', specs: { Size: '500ml can', Flavour: 'Tropical', Sugar: '0g', Caffeine: '160mg per can (32mg/100ml)', Warning: 'High caffeine content. Not recommended for children or pregnant or breastfeeding women.', Allergens: 'None' } }],
+    ['Fizz Lab Cream Soda 24 × 330ml', 'fizzlab', 'Cream Soda', 'Smooth vanilla cream soda. A full case for the fridge.', '#fef3c7', '#7c2d12', '#fde68a', 6.5, 8.0, 15.99, 4.8, 220, 160, 1400, 75, { tags: ['deal'], packSize: 24, meta: '24 × 330ml cans', specs: { Size: '24 × 330ml cans', Flavour: 'Cream Soda', Allergens: 'None', Storage: 'Store in a cool, dry place' } }],
+    ['Voltz Zero Energy 12 × 500ml', 'voltz', 'Tropical Zero', 'The zero-sugar tropical energy drink by the case.', '#0369a1', '#fde047', '#7dd3fc', 7.2, 0, 17.49, 4.5, 90, 120, 640, 20, { packSize: 12, meta: '12 × 500ml cans', specs: { Size: '12 × 500ml cans', Flavour: 'Tropical', Caffeine: '160mg per can', Warning: 'High caffeine content. Not recommended for children or pregnant or breastfeeding women.', Allergens: 'None' } }],
+  ],
+  chocolates: [
+    ['Cocoa Bloom Milk Caramel Bar 45g', 'cocoabloom', 'Milk Caramel', 'Creamy milk chocolate with a soft, runny caramel centre.', '#5b2a86', '#fbbf24', '#d97706', 0.38, 0, 0.99, 4.8, 620, 2400, 12800, 150, { tags: ['best-seller'] }],
+    ['Cocoa Bloom Hazelnut Crunch 45g', 'cocoabloom', 'Hazelnut Crunch', 'Milk chocolate packed with roasted hazelnut pieces.', '#7c2d12', '#facc15', '#a16207', 0.4, 0, 0.99, 4.6, 340, 1600, 6900, 110, { specs: { Size: '45g bar', Flavour: 'Hazelnut Crunch', Allergens: 'Contains hazelnuts, milk, soya. May contain other nuts, wheat.', Diet: 'Vegetarian' } }],
+    ['Cocoa Bloom Cookies & Cream 100g', 'cocoabloom', 'Cookies & Cream', 'Smooth white chocolate loaded with crunchy cocoa cookie bits.', '#f8fafc', '#1f2937', '#e5e7eb', 0.7, 0, 1.79, 4.7, 410, 1100, 5200, 70, { meta: '100g bar' }],
+    ['Cocoa Bloom Dark 70% Sea Salt 100g', 'cocoabloom', 'Dark Sea Salt', 'Intense 70% dark chocolate with flakes of sea salt.', '#1c1917', '#14b8a6', '#44403c', 0.9, 0, 2.29, 4.5, 180, 800, 2400, 200, { meta: '100g bar', specs: { Size: '100g bar', Flavour: 'Dark Sea Salt', Cocoa: '70% minimum', Allergens: 'May contain milk, soya, nuts.', Diet: 'Vegan' } }],
+    ['Cocoa Bloom Peanut Nougat Bar 50g', 'cocoabloom', 'Peanut Nougat', 'Chewy nougat, caramel and peanuts in milk chocolate.', '#b45309', '#1e3a8a', '#f59e0b', 0.42, 0, 1.09, 4.6, 290, 1400, 5600, 130, { meta: '50g bar', specs: { Size: '50g bar', Flavour: 'Peanut Nougat', Allergens: 'Contains peanuts, milk, soya, egg. May contain other nuts.', Diet: 'Vegetarian' } }],
+    ['Cocoa Bloom Milk Sharing Block 200g', 'cocoabloom', 'Classic Milk', 'Big chunks of smooth milk chocolate, made for passing round.', '#6d28d9', '#fde047', '#a78bfa', 1.3, 1.5, 3.49, 4.7, 260, 600, 2900, 95, { tags: ['deal'], meta: '200g sharing block' }],
+    ['Cocoa Bloom Mint Crisp 45g', 'cocoabloom', 'Mint Crisp', 'Milk chocolate with crunchy peppermint pieces.', '#047857', '#f0fdf4', '#34d399', 0.4, 0, 0.99, 4.4, 70, 1200, 640, 6, { tags: ['new'] }],
+  ],
+  sweets: [
+    ['Sour Squad Rainbow Sour Belts 150g', 'soursquad', 'Rainbow Sour', 'Long, chewy rainbow belts with a mouth-puckering sour coating.', '#e11d48', '#facc15', '#fb7185', 0.75, 0, 1.99, 4.8, 530, 1700, 9800, 80, { tags: ['best-seller'] }],
+    ['Sour Squad Watermelon Slices 150g', 'soursquad', 'Watermelon', 'Juicy watermelon gummies dusted in sour sugar.', '#16a34a', '#f43f5e', '#86efac', 0.75, 0, 1.99, 4.6, 310, 1300, 5400, 100],
+    ['Sour Squad Blue Razz Worms 150g', 'soursquad', 'Blue Razz', 'Two-tone blue raspberry worms with a sharp sour kick.', '#1d4ed8', '#84cc16', '#93c5fd', 0.75, 0, 1.99, 4.5, 90, 1100, 820, 10, { tags: ['new'] }],
+    ['Sugar Pop Fizzy Cola Bottles 180g', 'sugarpop', 'Fizzy Cola', 'Classic cola bottles rolled in fizzy sugar.', '#7f1d1d', '#fde047', '#b91c1c', 0.7, 0, 1.79, 4.7, 450, 1500, 7600, 140, { meta: '180g pouch' }],
+    ['Sugar Pop Jelly Bears 180g', 'sugarpop', 'Mixed Fruit', 'Soft fruity jelly bears in six flavours.', '#f97316', '#22c55e', '#fdba74', 0.7, 0, 1.79, 4.5, 260, 1200, 4300, 160, { meta: '180g pouch' }],
+    ['Sugar Pop Pick & Mix 300g', 'sugarpop', 'Pick & Mix', 'A big mix of fizzy, chewy, foam and jelly favourites.', '#db2777', '#38bdf8', '#f9a8d4', 1.3, 0, 3.49, 4.8, 380, 700, 4100, 50, { tags: ['top-rated'], meta: '300g pouch' }],
+    ['Sugar Pop Foam Bananas 160g', 'sugarpop', 'Foam Banana', 'Soft, squishy banana foams, a sweet-shop classic.', '#facc15', '#7c3aed', '#fde68a', 0.6, 0.75, 1.69, 4.3, 120, 900, 1900, 190, { tags: ['deal'], meta: '160g pouch' }],
+  ],
+  crisps: [
+    ['Crunchtown Original Stacks 165g', 'crunchtown', 'Original', 'Lightly salted stackable crisps.', '#dc2626', '#fde047', '#fca5a5', 0.85, 0, 2.29, 4.7, 480, 1400, 8900, 120, { tags: ['best-seller'] }],
+    ['Crunchtown Sour Cream & Onion 165g', 'crunchtown', 'Sour Cream & Onion', 'Tangy sour cream with a hit of onion.', '#0d9488', '#fde047', '#99f6e4', 0.85, 0, 2.29, 4.7, 420, 1300, 7400, 120],
+    ['Crunchtown Salt & Vinegar 165g', 'crunchtown', 'Salt & Vinegar', 'Sharp, mouth-watering vinegar and sea salt.', '#2563eb', '#f8fafc', '#93c5fd', 0.85, 0, 2.29, 4.5, 260, 1100, 4700, 120],
+    ['Crunchtown Flamin’ Hot 165g', 'crunchtown', 'Flamin’ Hot', 'Fiery chilli heat with a smoky finish.', '#ea580c', '#111827', '#fdba74', 0.85, 0, 2.29, 4.6, 110, 1000, 980, 7, { tags: ['new'] }],
+    ['Crunchtown Smoky BBQ 165g', 'crunchtown', 'Smoky BBQ', 'Sweet and smoky barbecue.', '#7c2d12', '#f59e0b', '#fdba74', 0.75, 0.85, 1.99, 4.4, 170, 900, 2600, 160, { tags: ['deal'] }],
+    ['Crunchtown Cheese & Chive 165g', 'crunchtown', 'Cheese & Chive', 'Mature cheddar and fresh chive.', '#ca8a04', '#15803d', '#fde047', 0.85, 0, 2.29, 4.5, 150, 800, 2200, 140],
+  ],
 };
 
 const NOW = new Date('2026-11-16T12:00:00Z').getTime();
@@ -130,14 +190,17 @@ function ean13(seed: number): string {
 }
 
 let n = 0;
+const perDept = { vapes: 0, sweets: 0 };
+/** Vapes are v001…, sweets s001…; admin-created products continue the v sequence, so the two never collide. */
 export const products: Product[] = categories.flatMap((cat) =>
   rows[cat.slug].map((r) => {
     n += 1;
+    perDept[cat.department] += 1;
     const t = T[cat.slug];
     const [name, brand, flavour, , body, accent, liquid, cost, wasCost, retail, rating, reviews, stock, sold, age, extra] = r;
     const strength = cat.slug === 'nic-salts' && /Tobacco|Custard/.test(name) ? '10mg' : '20mg';
     const p: Product = {
-      id: `v${String(n).padStart(3, '0')}`,
+      id: `${cat.department === 'sweets' ? 's' : 'v'}${String(perDept[cat.department]).padStart(3, '0')}`,
       slug: slugify(name),
       name,
       brandId: brand,
@@ -158,7 +221,7 @@ export const products: Product[] = categories.flatMap((cat) =>
       reviewCount: reviews,
       stock,
       sold,
-      sku: `VS-${cat.slug.slice(0, 3).toUpperCase()}-${String(2000 + n * 13)}`,
+      sku: `${cat.department === 'sweets' ? 'SW' : 'VS'}-${cat.slug.slice(0, 3).toUpperCase()}-${String(2000 + n * 13)}`,
       barcode: ean13(n * 7919),
       model: { kind: t.kind, body, accent, liquid },
       createdAt: new Date(NOW - age * 86_400_000).toISOString(),

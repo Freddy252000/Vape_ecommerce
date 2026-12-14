@@ -2,7 +2,8 @@ import { Link } from 'react-router-dom';
 import { BadgeCheck, Clock, Facebook, Instagram, Mail, MapPin, MessageCircle, Music2, Phone, ShieldCheck, Truck } from 'lucide-react';
 import { Logo } from './Logo';
 import { NewsletterForm } from './NewsletterForm';
-import { categories } from '@/data/taxonomy';
+import { categoriesIn } from '@/data/taxonomy';
+import { PaymentIcons } from './PaymentIcons';
 import { useStoreSettings } from '@/store/settingsStore';
 import { cn } from '@/utils/format';
 
@@ -25,14 +26,15 @@ export function Footer() {
       <div className="container-x grid grid-cols-2 gap-5 border-b border-white/10 py-8 lg:grid-cols-4">
         {perks.map(({ icon: I, t, b }) => <div key={t} className="flex items-start gap-3"><I size={22} className="mt-0.5 shrink-0 text-lime" /><div><p className="font-display text-lg font-bold uppercase leading-tight">{t}</p><p className="text-sm text-fg-3">{b}</p></div></div>)}
       </div>
-      <div className={cn('container-x grid gap-10 py-12 sm:grid-cols-2', hasContact ? 'lg:grid-cols-[1.4fr_1fr_1fr_1fr_1.3fr]' : 'lg:grid-cols-[1.4fr_1fr_1fr_1fr]')}>
+      <div className={cn('container-x grid gap-10 py-12 sm:grid-cols-2', hasContact ? 'lg:grid-cols-[1.4fr_1fr_1fr_1fr_1fr_1.3fr]' : 'lg:grid-cols-[1.4fr_1fr_1fr_1fr_1fr]')}>
         <div className="max-w-sm">
           <Logo />
           {s.aboutText && <p className="mt-4 text-fg-2">{s.aboutText}</p>}
           <div className="mt-4"><NewsletterForm /></div>
         </div>
         {[
-          { h: 'Shop', l: categories.map((c) => ({ to: `/category/${c.slug}`, t: c.name })) },
+          { h: 'Vapes', l: [{ to: '/vapes', t: 'All vapes' }, ...categoriesIn('vapes').map((c) => ({ to: `/category/${c.slug}`, t: c.name }))] },
+          { h: 'Sweets & Snacks', l: [{ to: '/sweets', t: 'All sweets & snacks' }, ...categoriesIn('sweets').map((c) => ({ to: `/category/${c.slug}`, t: c.name }))] },
           { h: 'Help', l: [{ to: '/deals', t: 'Deals' }, { to: '/register', t: 'Create an account' }, { to: '/orders', t: 'Track orders' }, { to: '/faq', t: 'FAQ' }] },
           { h: 'Policies', l: [{ to: '/delivery', t: 'Delivery' }, { to: '/returns', t: 'Returns' }, { to: '/terms', t: 'Terms of sale' }, { to: '/privacy', t: 'Privacy' }] },
         ].map((c) => (
@@ -61,7 +63,11 @@ export function Footer() {
         )}
       </div>
       <div className="border-t border-white/10">
-        <p className="container-x py-5 text-sm text-fg-3">© {new Date().getFullYear()} {s.storeName}.{company && ` ${company}.`}{s.footerText && ` ${s.footerText}`}</p>
+        <div className="container-x flex flex-col items-center gap-3 pt-6">
+          <p className="text-sm font-semibold text-fg-2">We accept</p>
+          <PaymentIcons className="justify-center" />
+        </div>
+        <p className="container-x py-5 text-center text-sm text-fg-3">© {new Date().getFullYear()} {s.storeName}.{company && ` ${company}.`}{s.footerText && ` ${s.footerText}`}</p>
       </div>
     </footer>
   );

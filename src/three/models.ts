@@ -230,6 +230,69 @@ function coilPack(s: ModelSpec, label?: ModelLabel) {
   return g;
 }
 
+/* ------------------------------ sweets & snacks ------------------------------ */
+
+/** Wraps a label texture all the way round a cylinder of radius r and height h. */
+function wrapLabel(s: ModelSpec, label: ModelLabel, r: number, h: number, y: number) {
+  const tex = labelTexture(s, label, 512, 600, true);
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 64, 1, true, Math.PI, Math.PI * 2), new THREE.MeshPhysicalMaterial({ map: tex, roughness: 0.28, metalness: 0.15, clearcoat: 0.8 }));
+  m.position.y = y;
+  return m;
+}
+
+function drinkCan(s: ModelSpec, label?: ModelLabel) {
+  const g = new THREE.Group();
+  const r = 0.62, h = 2.1;
+  g.add(mesh(new THREE.CylinderGeometry(r * 0.86, r * 0.8, 0.12, 64), metal('#cbd5e1', 0.3), 0, 0.06));
+  g.add(mesh(new THREE.CylinderGeometry(r, r * 0.86, 0.14, 64), plastic(s.body, { metalness: 0.4 }), 0, 0.19));
+  g.add(mesh(new THREE.CylinderGeometry(r, r, h, 64), plastic(s.body, { metalness: 0.4, roughness: 0.25 }), 0, 0.26 + h / 2));
+  if (label) g.add(wrapLabel(s, label, r + 0.006, h * 0.92, 0.26 + h / 2));
+  g.add(mesh(new THREE.CylinderGeometry(r * 0.82, r, 0.2, 64), metal('#e2e8f0', 0.25), 0, 0.26 + h + 0.1));
+  g.add(mesh(new THREE.CylinderGeometry(r * 0.8, r * 0.8, 0.04, 64), metal('#cbd5e1', 0.35), 0, 0.26 + h + 0.21));
+  const tab = mesh(rbox(0.26, 0.02, 0.36, 0.01, 2), metal('#94a3b8', 0.3), 0, 0.26 + h + 0.24, 0.08);
+  g.add(tab);
+  return g;
+}
+
+function chocolateBar(s: ModelSpec, label?: ModelLabel) {
+  const g = new THREE.Group();
+  const w = 1.25, h = 2.7, d = 0.26;
+  g.add(mesh(rbox(w, h, d, 0.08), plastic(s.body, { roughness: 0.35, metalness: 0.25 }), 0, h / 2 + 0.12));
+  // crimped foil ends
+  for (const y of [0.06, h + 0.18]) {
+    for (let i = 0; i < 8; i++) g.add(mesh(rbox(w / 8 - 0.01, 0.14, d * 0.5, 0.02, 1), plastic(s.accent, { metalness: 0.5, roughness: 0.3 }), -w / 2 + w / 16 + (i * w) / 8, y, 0));
+  }
+  if (label) { const p = labelPlane(labelTexture(s, label, 470, 1000), w * 0.94, h * 0.94); p.position.set(0, h / 2 + 0.12, d / 2 + 0.002); g.add(p); }
+  g.rotation.z = 0.12;
+  return g;
+}
+
+function sweetPouch(s: ModelSpec, label?: ModelLabel) {
+  const g = new THREE.Group();
+  // A pillowy stand-up pouch: a box squashed thin at the top and wide at the base.
+  const geo = rbox(1.7, 2.3, 0.6, 0.28, 6);
+  const pos = geo.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const y = pos.getY(i), t = (y + 1.15) / 2.3; // 0 at base, 1 at top
+    pos.setZ(i, pos.getZ(i) * (1.05 - t * 0.85));
+  }
+  geo.computeVertexNormals();
+  g.add(mesh(geo, plastic(s.body, { roughness: 0.3, clearcoat: 1 }), 0, 1.15));
+  g.add(mesh(rbox(1.72, 0.18, 0.08, 0.03, 2), plastic(shade(s.body, -0.15)), 0, 2.32));
+  if (label) { const p = labelPlane(labelTexture(s, label, 600, 760), 1.45, 1.84); p.position.set(0, 1.12, 0.215); p.rotation.x = -0.18; g.add(p); }
+  return g;
+}
+
+function crispTube(s: ModelSpec, label?: ModelLabel) {
+  const g = new THREE.Group();
+  const r = 0.55, h = 2.7;
+  g.add(mesh(new THREE.CylinderGeometry(r, r, h, 64), plastic(s.body, { roughness: 0.35 }), 0, h / 2));
+  if (label) g.add(wrapLabel(s, label, r + 0.006, h * 0.86, h / 2));
+  g.add(mesh(new THREE.CylinderGeometry(r + 0.04, r + 0.04, 0.22, 64), plastic(s.accent, { roughness: 0.4, clearcoat: 0.3 }), 0, h + 0.09));
+  g.add(mesh(new THREE.CylinderGeometry(r * 0.98, r * 0.98, 0.06, 64), metal('#9ca3af', 0.35), 0, 0.03));
+  return g;
+}
+
 export function buildModel(spec: ModelSpec, label?: ModelLabel): THREE.Group {
   switch (spec.kind) {
     case 'stick': return readyToVape(spec, label);
@@ -238,6 +301,10 @@ export function buildModel(spec: ModelSpec, label?: ModelLabel): THREE.Group {
     case 'bottle': return bottle(spec, label, false);
     case 'chubby': return bottle(spec, label, true);
     case 'coil': return coilPack(spec, label);
+    case 'can': return drinkCan(spec, label);
+    case 'bar': return chocolateBar(spec, label);
+    case 'pouch': return sweetPouch(spec, label);
+    case 'tube': return crispTube(spec, label);
   }
 }
 

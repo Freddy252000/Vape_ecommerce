@@ -1,48 +1,63 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useParams, useSearchParams } from 'react-router-dom';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { SearchX, SlidersHorizontal, X } from 'lucide-react';
 import { useCatalog, useCatalogLoading } from '@/hooks/useCatalog';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { queryProducts } from '@/services/repositories/productRepository';
 import { useShopParams } from '@/features/products/useShopParams';
-import { brands, categories, getBrand, getCategory } from '@/data/taxonomy';
+import { brands, categories, categoriesIn, departmentOf, departments, getBrand, getCategory, getDepartment } from '@/data/taxonomy';
 import { NIC_OPTIONS, PAGE_SIZE, SORT_OPTIONS, type SortValue } from '@/constants/catalog';
 import { ProductGrid } from '@/components/product/ProductCard';
 import { ModelImage } from '@/components/product/ModelImage';
 import { Breadcrumbs, EmptyState, PageHeader, Pagination } from '@/components/ui/Misc';
 import { cn, plural } from '@/utils/format';
+import type { Department } from '@/types';
 import NotFoundPage from './NotFoundPage';
 
-export default function ShopPage({ deals }: { deals?: boolean }) {
+export default function ShopPage({ deals, department }: { deals?: boolean; department?: Department }) {
   const { slug } = useParams();
   const [params] = useSearchParams();
   const cat = slug ? getCategory(slug) : undefined;
-  const title = cat?.name ?? (deals ? 'Deals' : params.get('q') ? `Results for “${params.get('q')}”` : 'All products');
+  const dept = department ? getDepartment(department) : undefined;
+  const title = cat?.name ?? dept?.name ?? (deals ? 'Deals' : params.get('q') ? `Results for “${params.get('q')}”` : 'All products');
   useDocumentTitle(title);
   if (slug && !cat) return <NotFoundPage message="That category doesn’t exist." />;
   return (
     <div className="container-x py-6">
-      <Breadcrumbs items={[{ label: 'Home', to: '/' }, ...(cat ? [{ label: 'Shop', to: '/shop' }] : []), { label: cat?.name ?? title }]} />
+      <Breadcrumbs items={[{ label: 'Home', to: '/' }, ...(cat ? [{ label: getDepartment(cat.department)?.name ?? 'Shop', to: `/${cat.department}` }] : []), { label: cat?.name ?? title }]} />
       {cat ? (
         <div className="panel-glow mb-6 flex items-center gap-4 p-4 sm:p-6">
           <div className="h-24 w-24 shrink-0 sm:h-32 sm:w-32"><ModelImage spec={cat.model} alt="" bg={false} /></div>
           <div><h1 className="text-4xl leading-none sm:text-5xl">{cat.name}</h1><p className="mt-2 max-w-xl text-fg-2">{cat.description}</p></div>
         </div>
+      ) : dept ? (
+        <div className="panel-glow mb-6 p-4 sm:p-6">
+          <h1 className="text-4xl leading-none sm:text-5xl">{dept.name}</h1>
+          <p className="mt-2 max-w-xl text-fg-2">{dept.description}</p>
+          <div className="-mx-4 mt-4 flex gap-3 overflow-x-auto px-4 pb-1 no-scrollbar sm:mx-0 sm:px-0">
+            {categoriesIn(dept.slug).map((c) => (
+              <Link key={c.slug} to={`/category/${c.slug}`} className="group flex w-24 shrink-0 flex-col items-center text-center">
+                <span className="h-20 w-20 overflow-hidden rounded-full p-2 ring-2 ring-white/10 transition-transform group-hover:scale-105" style={{ background: c.tint ?? '#2a2275' }}><ModelImage spec={c.model} alt="" bg={false} /></span>
+                <span className="mt-1.5 text-sm font-semibold">{c.short}</span>
+              </Link>
+            ))}
+          </div>
+        </div>
       ) : <PageHeader title={title} sub={deals ? 'Reduced prices while stock lasts.' : 'All prices include VAT. Free standard delivery over £25.'} />}
-      <ShopView fixedCategory={cat?.slug} deals={deals} />
+      <ShopView key={department ?? 'all'} fixedCategory={cat?.slug} deals={deals} department={department ?? (cat?.department)} />
     </div>
   );
 }
 
-function ShopView({ fixedCategory, deals }: { fixedCategory?: string; deals?: boolean }) {
+function ShopView({ fixedCategory, deals, department }: { fixedCategory?: string; deals?: boolean; department?: Department }) {
   const all = useCatalog();
-  const { query, update, clear, activeCount } = useShopParams({ category: fixedCategory, deals });
+  const { query, update, clear, activeCount } = useShopParams({ category: fixedCategory, deals, department });
   const result = useMemo(() => queryProducts(all, query), [all, query]);
   const loading = useCatalogLoading();
   const [drawer, setDrawer] = useState(false);
   useEffect(() => { if (!drawer) return; document.body.style.overflow = 'hidden'; return () => { document.body.style.overflow = ''; }; }, [drawer]);
 
-  const scope = all.filter((p) => (!fixedCategory || p.categorySlug === fixedCategory) && (!deals || p.wasPrice));
+  const scope = all.filter((p) => (!fixedCategory || p.categorySlug === fixedCategory) && (!department || departmentOf(p.categorySlug) === department) && (!deals || p.wasPrice));
   const chips = [
     query.q && { k: 'q', l: `“${query.q}”`, c: () => update({ q: undefined }) },
     ...(!fixedCategory ? query.categories ?? [] : []).map((c) => ({ k: c, l: getCategory(c)?.short ?? c, c: () => update({ category: query.categories!.filter((x) => x !== c) }) })),
@@ -54,7 +69,7 @@ function ShopView({ fixedCategory, deals }: { fixedCategory?: string; deals?: bo
     query.deals && !deals && { k: 'deals', l: 'Deals only', c: () => update({ deals: undefined }) },
   ].filter(Boolean) as { k: string; l: string; c: () => void }[];
 
-  const filters = <Filters fixedCategory={fixedCategory} deals={deals} scope={scope} query={query} update={update} />;
+  const filters = <Filters fixedCategory={fixedCategory} deals={deals} department={department} scope={scope} query={query} update={update} />;
   return (
     <div className="grid gap-8 lg:grid-cols-[250px_1fr]">
       <aside className="hidden lg:block" aria-label="Filters"><div className="sticky top-[140px] max-h-[calc(100vh-160px)] overflow-y-auto pr-2">{filters}</div></aside>
@@ -98,7 +113,7 @@ const Check = ({ label, count, checked, onChange }: { label: string; count?: num
 const Group = ({ t, children }: { t: string; children: React.ReactNode }) => <fieldset><legend className="mb-2 font-display text-xl font-extrabold uppercase">{t}</legend>{children}</fieldset>;
 
 type SP = ReturnType<typeof useShopParams>;
-function Filters({ fixedCategory, deals, scope, query, update }: { fixedCategory?: string; deals?: boolean; scope: ReturnType<typeof useCatalog>; query: SP['query']; update: SP['update'] }) {
+function Filters({ fixedCategory, deals, department, scope, query, update }: { fixedCategory?: string; deals?: boolean; department?: Department; scope: ReturnType<typeof useCatalog>; query: SP['query']; update: SP['update'] }) {
   const [min, setMin] = useState(query.min?.toString() ?? '');
   const [max, setMax] = useState(query.max?.toString() ?? '');
   const [err, setErr] = useState('');
@@ -106,9 +121,11 @@ function Filters({ fixedCategory, deals, scope, query, update }: { fixedCategory
   const toggle = (key: 'category' | 'brand' | 'nic', list: string[] = [], v: string) => update({ [key]: list.includes(v) ? list.filter((x) => x !== v) : [...list, v] });
   return (
     <div className="space-y-7">
-      {!fixedCategory && <Group t="Category">{categories.map((c) => <Check key={c.slug} label={c.name} count={scope.filter((p) => p.categorySlug === c.slug).length} checked={!!query.categories?.includes(c.slug)} onChange={() => toggle('category', query.categories, c.slug)} />)}</Group>}
+      {!fixedCategory && departments.filter((d) => !department || d.slug === department).map((d) => (
+        <Group key={d.slug} t={department ? 'Category' : d.name}>{categories.filter((c) => c.department === d.slug).map((c) => <Check key={c.slug} label={c.name} count={scope.filter((p) => p.categorySlug === c.slug).length} checked={!!query.categories?.includes(c.slug)} onChange={() => toggle('category', query.categories, c.slug)} />)}</Group>
+      ))}
       <Group t="Brand">{brands.filter((b) => scope.some((p) => p.brandId === b.id)).map((b) => <Check key={b.id} label={b.name} count={scope.filter((p) => p.brandId === b.id).length} checked={!!query.brands?.includes(b.id)} onChange={() => toggle('brand', query.brands, b.id)} />)}</Group>
-      <Group t="Nicotine">{NIC_OPTIONS.map((n) => <Check key={n.value} label={n.label} count={scope.filter((p) => p.nicType === n.value).length} checked={!!query.nic?.includes(n.value)} onChange={() => toggle('nic', query.nic, n.value)} />)}</Group>
+      {department !== 'sweets' && <Group t="Nicotine">{NIC_OPTIONS.map((n) => <Check key={n.value} label={n.label} count={scope.filter((p) => p.nicType === n.value).length} checked={!!query.nic?.includes(n.value)} onChange={() => toggle('nic', query.nic, n.value)} />)}</Group>}
       <Group t="Price">
         <form noValidate className="space-y-2" onSubmit={(e) => {
           e.preventDefault();

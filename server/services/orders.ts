@@ -9,6 +9,10 @@ import { toCoupon, toOrder, toProduct, type DB } from '../db';
 import { HttpError, notFound } from '../http';
 import type { AuthUser } from '../auth';
 
+const CARD_NAMES: Record<NonNullable<OrderRequest['cardBrand']>, string> = {
+  visa: 'Visa', mastercard: 'Mastercard', maestro: 'Maestro', amex: 'Amex', discover: 'Discover', diners: 'Diners Club', unionpay: 'UnionPay', jcb: 'JCB',
+};
+
 export const newId = (prefix: string) => `${prefix}-${Date.now().toString(36)}${randomBytes(4).toString('hex')}`;
 
 export function orderNumber(db: DB, date = new Date()): string {
@@ -49,7 +53,7 @@ export function placeOrder(db: DB, input: OrderRequest, user: AuthUser | undefin
     const id = newId('o');
     const number = orderNumber(db, now);
     const accessKey = randomBytes(16).toString('hex');
-    const paid = input.paymentMethod === 'card' || input.paymentMethod === 'paypal';
+    const paid = true; // every method is simulated and approves instantly
     const address = { fullName: input.fullName, phone: input.phone, line1: input.line1, city: input.city, county: input.county ?? '', postcode: input.postcode.toUpperCase(), country: input.country };
 
     db.prepare(`INSERT INTO orders (id, number, user_id, email, customer_name, phone, created_at, subtotal, coupon_discount, shipping, vat, total, coupon_code,
@@ -58,7 +62,7 @@ export function placeOrder(db: DB, input: OrderRequest, user: AuthUser | undefin
       id, number, user?.id ?? null, input.email.toLowerCase(), input.fullName, input.phone, now.toISOString(),
       totals.subtotal, totals.couponDiscount, totals.shipping, totals.vat, totals.total, coupon?.code ?? null,
       input.shippingMethod, input.paymentMethod,
-      input.paymentMethod === 'card' ? `Card ending ${input.cardLast4 ?? '••••'} (simulated)` : PAYMENT_LABELS[input.paymentMethod],
+      input.paymentMethod === 'card' ? `${input.cardBrand ? CARD_NAMES[input.cardBrand] : 'Card'} ending ${input.cardLast4 ?? '••••'} (simulated)` : PAYMENT_LABELS[input.paymentMethod],
       paid ? 'paid' : 'awaiting', JSON.stringify(address), addBusinessDays(now, SHIPPING_LABELS[input.shippingMethod].days).toISOString(), accessKey,
     );
     const item = db.prepare('INSERT INTO order_items (order_id, product_id, name, meta, brand, model, unit_price, base_price, unit_cost, quantity) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');

@@ -17,7 +17,7 @@ import { modelLabel } from '@/features/products/modelLabel';
 import { useSessionStore } from '@/store/sessionStore';
 import { useUiStore } from '@/store/uiStore';
 import { useCurrentCustomer } from '@/store/authStore';
-import { getBrand, getCategory } from '@/data/taxonomy';
+import { departmentOf, getBrand, getCategory } from '@/data/taxonomy';
 import { NICOTINE_WARNING } from '@/data/content';
 import { FREE_SHIPPING_THRESHOLD, MAX_QTY_PER_LINE, SHIPPING_LABELS } from '@/constants/pricing';
 import { reviewSchema } from '@/features/checkout/schemas';
@@ -120,7 +120,7 @@ function BuyBox({ p }: { p: Product }) {
       <dl className="mt-5 grid grid-cols-2 gap-x-4 gap-y-1.5 text-sm">
         <dt className="text-fg-3">SKU</dt><dd className="font-semibold">{p.sku}</dd>
         <dt className="text-fg-3">Sold as</dt><dd className="font-semibold">{p.packSize > 1 ? `Pack of ${p.packSize}` : 'Single unit'}</dd>
-        <dt className="text-fg-3">Nicotine</dt><dd className="font-semibold">{p.nicotine}</dd>
+        {departmentOf(p.categorySlug) !== 'sweets' && <><dt className="text-fg-3">Nicotine</dt><dd className="font-semibold">{p.nicotine}</dd></>}
       </dl>
       <p className="mt-4 flex items-center gap-2 text-sm text-fg-2"><Truck size={17} className="text-lime" />{SHIPPING_LABELS.nextday.name}: {SHIPPING_LABELS.nextday.eta.toLowerCase()}. Free standard delivery over {formatMoney(FREE_SHIPPING_THRESHOLD)}.</p>
     </div>

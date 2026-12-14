@@ -1,10 +1,10 @@
-import type { NicType, Product } from '@/types';
+import type { Department, NicType, Product } from '@/types';
 import { PAGE_SIZE, type SortValue } from '@/constants/catalog';
-import { categories, brands, getBrand, getCategory } from '@/data/taxonomy';
+import { categories, brands, departmentOf, getBrand, getCategory } from '@/data/taxonomy';
 import { dealPercent } from '@/services/pricing';
 
 export interface ProductQuery {
-  q?: string; categories?: string[]; brands?: string[]; nic?: NicType[];
+  q?: string; department?: Department; categories?: string[]; brands?: string[]; nic?: NicType[];
   min?: number; max?: number; inStock?: boolean; deals?: boolean; sort?: SortValue; page?: number;
 }
 
@@ -31,6 +31,7 @@ export function sortProducts(list: Product[], sort: SortValue = 'featured'): Pro
 export function queryProducts(all: Product[], q: ProductQuery) {
   const f = all.filter((p) => {
     if (q.q && !matchesText(p, q.q)) return false;
+    if (q.department && departmentOf(p.categorySlug) !== q.department) return false;
     if (q.categories?.length && !q.categories.includes(p.categorySlug)) return false;
     if (q.brands?.length && !q.brands.includes(p.brandId)) return false;
     if (q.nic?.length && !q.nic.includes(p.nicType)) return false;
@@ -48,7 +49,7 @@ export function queryProducts(all: Product[], q: ProductQuery) {
 
 export function relatedProducts(all: Product[], p: Product, limit = 4) {
   const same = all.filter((x) => x.id !== p.id && x.categorySlug === p.categorySlug);
-  const pairs: Record<string, string> = { 'ready-to-vape': 'prefilled-pods', 'prefilled-pods': 'ready-to-vape', 'pod-kits': 'coils', coils: 'pod-kits', 'nic-salts': 'pod-kits', shortfills: 'coils' };
+  const pairs: Record<string, string> = { 'ready-to-vape': 'prefilled-pods', 'prefilled-pods': 'ready-to-vape', 'pod-kits': 'coils', coils: 'pod-kits', 'nic-salts': 'pod-kits', shortfills: 'coils', drinks: 'crisps', crisps: 'drinks', chocolates: 'sweets', sweets: 'chocolates' };
   const cross = all.filter((x) => x.categorySlug === pairs[p.categorySlug] && x.brandId === p.brandId);
   return [...cross.slice(0, 2), ...sortProducts(same, 'best-selling')].filter((x, i, a) => a.indexOf(x) === i).slice(0, limit);
 }
