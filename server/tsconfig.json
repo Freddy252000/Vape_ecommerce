@@ -7,5 +7,6 @@
     "jsx": "react-jsx",
     "noEmit": true
   },
+  "exclude": ["__tests__"],
   "include": [".", "../src/types", "../src/constants", "../src/data", "../src/services/pricing.ts", "../src/features/checkout/schemas.ts", "../src/features/admin/schemas.ts", "../src/utils/format.ts"]
 }

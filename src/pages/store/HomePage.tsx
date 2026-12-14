@@ -9,6 +9,7 @@ import { brands, categories } from '@/data/taxonomy';
 import { FREE_SHIPPING_THRESHOLD } from '@/constants/pricing';
 import { formatMoney } from '@/utils/money';
 import { Logo } from '@/components/common/Logo';
+import { useStoreSettings } from '@/store/settingsStore';
 import { Mascot3D } from '@/components/common/Mascot3D';
 import { ModelImage } from '@/components/product/ModelImage';
 import { ProductGrid } from '@/components/product/ProductCard';
@@ -23,6 +24,7 @@ export default function HomePage() {
   const best = useMemo(() => sortProducts(all, 'best-selling').slice(0, 4), [all]);
   const fresh = useMemo(() => sortProducts(all, 'newest').slice(0, 4), [all]);
   const deals = useMemo(() => all.filter((p) => dealPercent(p) > 0 && p.stock > 0).slice(0, 4), [all]);
+  const { tagline } = useStoreSettings();
   const viewAll = (to: string) => <Link to={to} className="flex shrink-0 items-center gap-0.5 whitespace-nowrap font-display text-lg font-bold uppercase tracking-wide text-cyan-300 hover:text-cyan-200">View all<ChevronRight size={18} /></Link>;
 
   return (
@@ -32,12 +34,12 @@ export default function HomePage() {
         <div className="flex items-center gap-2 sm:grid sm:grid-cols-[1.1fr_1fr] sm:items-center">
           <div className="relative z-10 min-w-0 flex-1 animate-rise">
             <Logo size="lg" />
-            <p className="mt-2 hidden font-display text-lg font-bold uppercase tracking-wide sm:block">Big flavour. Fair prices. Fast delivery.</p>
+            {tagline && <p className="mt-3 hidden font-display text-lg font-bold uppercase tracking-wide sm:block">{tagline}</p>}
             <p className="mt-4 hidden max-w-md text-lg text-fg-2 sm:block">Ready-to-vape kits, prefilled pods, pod kits, nic salts, shortfills and coils. Free UK delivery over £25, next-day if you order by 3 pm.</p>
           </div>
           <div className="h-32 w-36 shrink-0 sm:h-[340px] sm:w-full lg:h-[400px]"><Mascot3D className="h-full w-full" /></div>
         </div>
-        <p className="mt-1 font-display text-[15px] font-bold uppercase tracking-wide sm:hidden">Big flavour. Fair prices. Fast delivery.</p>
+        {tagline && <p className="mt-2 font-display text-[15px] font-bold uppercase tracking-wide sm:hidden">{tagline}</p>}
       </section>
 
       <Link to="/deals" className="panel-glow mt-4 flex flex-col gap-3 p-4 transition-transform hover:-translate-y-0.5 sm:flex-row sm:items-center sm:justify-between sm:p-5">

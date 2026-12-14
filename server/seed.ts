@@ -7,13 +7,15 @@ import { PRODUCT_COLS, productColumns, type DB } from './db';
 export async function seed(db: DB) {
   const has = db.prepare('SELECT COUNT(*) n FROM products').get() as { n: number };
   if (has.n > 0) return false;
-  const adminHash = await bcrypt.hash(ADMIN_PASSWORD, 10); // outside the transaction: bcrypt is async
+  // Hosting secrets ADMIN_EMAIL / ADMIN_PASSWORD set the first admin login; otherwise the defaults in src/data/customers.ts.
+  const adminEmail = (process.env.ADMIN_EMAIL || ADMIN_EMAIL).trim().toLowerCase();
+  const adminHash = await bcrypt.hash(process.env.ADMIN_PASSWORD || ADMIN_PASSWORD, 10); // outside the transaction: bcrypt is async
 
   db.transaction(() => {
     const insP = db.prepare(`INSERT INTO products (${PRODUCT_COLS.join(',')}) VALUES (${PRODUCT_COLS.map((c) => `@${c}`).join(',')})`);
     for (const p of products) insP.run({ ...productColumns(p), rating: 0, review_count: 0 }); // ratings come from real reviews only
     db.prepare('INSERT INTO users (id, role, name, email, phone, date_of_birth, marketing, password_hash, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
-      .run('u-admin', 'admin', 'Store Admin', ADMIN_EMAIL, '', null, 0, adminHash, new Date().toISOString());
+      .run('u-admin', 'admin', 'Store Admin', adminEmail, '', null, 0, adminHash, new Date().toISOString());
   })();
   return true;
 }
