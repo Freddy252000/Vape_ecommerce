@@ -9,9 +9,10 @@ export function Logo({ size = 'sm', tagline }: { size?: 'sm' | 'lg'; tagline?: b
   const [first, ...rest] = storeName.trim().split(/\s+/);
   const second = rest.join(' ');
   return (
-    <Link to="/" className="inline-flex shrink-0 flex-col items-start leading-none" aria-label={`${storeName} home`}>
+    <Link to="/" className={cn('inline-flex shrink-0 flex-col items-start leading-none', lg && logoUrl && 'w-full min-w-0 max-w-[420px] shrink')} aria-label={`${storeName} home`}>
       {logoUrl ? (
-        <img src={logoUrl} alt={storeName} className={cn('w-auto object-contain', lg ? 'h-24 max-w-[300px] sm:h-32 sm:max-w-[420px]' : 'h-10 max-w-[180px]')} />
+        // Large: scale to the column width (never wider than its container) so nothing beside it gets overlapped.
+        <img src={logoUrl} alt={storeName} className={cn('object-contain', lg ? 'h-auto max-h-32 w-full max-w-[420px] sm:max-h-40' : 'h-10 w-auto max-w-[180px]')} />
       ) : (
         <>
           <span className={cn('text-gradient font-display font-black uppercase italic tracking-tight drop-shadow-[0_3px_0_rgba(59,7,100,.6)]', lg ? 'text-[60px] min-[380px]:text-[68px] sm:text-[92px]' : 'text-[34px]')} style={{ WebkitTextStroke: lg ? '1.5px rgba(255,255,255,.35)' : '0.6px rgba(255,255,255,.35)' }}>{first}</span>

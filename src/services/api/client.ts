@@ -9,7 +9,12 @@ let onUnauthorized: (() => void) | null = null;
 export const setAuthToken = (t: string | null) => { token = t; };
 export const setUnauthorizedHandler = (fn: () => void) => { onUnauthorized = fn; };
 
-const BASE = (import.meta.env.VITE_API_URL as string | undefined) ?? '/api';
+/**
+ * Always the same address as the page: the Express server hosts the website and /api together (Vite proxies /api in dev).
+ * Deliberately not configurable: hosting platforms that inject an API URL at build time (e.g. a preview address)
+ * would make the live site call the wrong host and be blocked by the CSP.
+ */
+const BASE = '/api';
 
 async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
   const headers: Record<string, string> = { Accept: 'application/json' };
