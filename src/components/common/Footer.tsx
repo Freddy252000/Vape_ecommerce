@@ -64,12 +64,23 @@ export function Footer() {
       </div>
       <div className="border-t border-white/10">
         {hasCompany && (
-          <p className="container-x mx-auto max-w-3xl pt-7 text-center text-[15px] leading-relaxed text-fg-2">
-            {s.registeredOffice && <><b className="text-fg">Registered Office:</b> {s.registeredOffice}</>}
-            {s.companyName && <>{s.registeredOffice && ' – '}Registered in England <b className="text-fg">{s.companyName}</b></>}
-            {s.companyNumber && <>{' '}<b className="text-fg">Company Registration Number:</b> {s.companyNumber}</>}
-            {s.vatNumber && <>{s.companyNumber && ','}{' '}<b className="text-fg">VAT Number:</b> {s.vatNumber}</>}
-          </p>
+          // Phones: one detail per line. Wider screens: two lines (who and where; numbers and email). Labels never split from values.
+          <div className="container-x space-y-1 pt-7 text-center text-[15px] leading-relaxed text-fg-2">
+            <p>
+              {s.registeredOffice && <span className="block sm:inline"><b className="whitespace-nowrap text-fg">Registered Office:</b> {s.registeredOffice}</span>}
+              {s.companyName && <span className="block sm:inline">{s.registeredOffice && <span className="hidden sm:inline"> – </span>}Registered in England <b className="whitespace-nowrap text-fg">{s.companyName}</b></span>}
+            </p>
+            <p>
+              {[
+                s.companyNumber && { l: 'Company Registration Number', v: s.companyNumber },
+                s.vatNumber && { l: 'VAT Number', v: s.vatNumber },
+                s.email && { l: 'Email', v: <a href={`mailto:${s.email}`} className="hover:text-fg hover:underline">{s.email}</a> },
+              ].filter(Boolean).map((x, i) => {
+                const { l, v } = x as { l: string; v: React.ReactNode };
+                return <span key={l} className="block whitespace-nowrap sm:inline">{i > 0 && <span className="hidden sm:inline">, </span>}<b className="text-fg">{l}:</b> {v}</span>;
+              })}
+            </p>
+          </div>
         )}
         <p className="container-x pt-5 text-center text-sm text-fg-3">© {new Date().getFullYear()} {s.storeName} – All Rights Reserved.{s.footerText && ` ${s.footerText}`}</p>
         <div className="container-x flex flex-col items-center gap-3 py-6">
