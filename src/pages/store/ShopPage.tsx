@@ -19,7 +19,11 @@ export default function ShopPage({ deals, department }: { deals?: boolean; depar
   const [params] = useSearchParams();
   const cat = slug ? getCategory(slug) : undefined;
   const dept = department ? getDepartment(department) : undefined;
-  const title = cat?.name ?? dept?.name ?? (deals ? 'Deals' : params.get('q') ? `Results for “${params.get('q')}”` : 'All products');
+  // On /deals and /shop, ?dept=sweets|vapes narrows the list to one department (the tabs below set it).
+  const tabbed = !slug && !department;
+  const deptParam = tabbed ? departments.find((d) => d.slug === params.get('dept'))?.slug : undefined;
+  const dealsTitle = deptParam === 'sweets' ? 'Sweet offers' : deptParam === 'vapes' ? 'Vape offers' : 'Deals';
+  const title = cat?.name ?? dept?.name ?? (deals ? dealsTitle : params.get('q') ? `Results for “${params.get('q')}”` : deptParam ? getDepartment(deptParam)!.name : 'All products');
   useDocumentTitle(title);
   if (slug && !cat) return <NotFoundPage message="That category doesn’t exist." />;
   return (
@@ -43,8 +47,24 @@ export default function ShopPage({ deals, department }: { deals?: boolean; depar
             ))}
           </div>
         </div>
-      ) : <PageHeader title={title} sub={deals ? 'Reduced prices while stock lasts.' : 'All prices include VAT. Free standard delivery over £25.'} />}
-      <ShopView key={department ?? 'all'} fixedCategory={cat?.slug} deals={deals} department={department ?? (cat?.department)} />
+      ) : <PageHeader title={title} sub={deals ? `Reduced prices on ${deptParam === 'sweets' ? 'sweets, snacks and drinks' : deptParam === 'vapes' ? 'kits, pods and e-liquids' : 'sweets, snacks and vapes'} while stock lasts.` : 'All prices include VAT. Free standard delivery over £25.'} />}
+      {tabbed && (
+        <nav aria-label="Department" className="-mx-4 mb-5 flex gap-2 overflow-x-auto px-4 no-scrollbar sm:mx-0 sm:px-0">
+          {[{ slug: undefined, name: deals ? 'All offers' : 'Everything' }, ...departments.slice().reverse()].map((d) => {
+            const qs = new URLSearchParams(params);
+            ['dept', 'category', 'brand', 'nic', 'page'].forEach((k) => qs.delete(k));
+            if (d.slug) qs.set('dept', d.slug);
+            const active = deptParam === d.slug;
+            return (
+              <Link key={d.name} to={`?${qs}`} aria-current={active ? 'page' : undefined}
+                className={cn('shrink-0 rounded-full border-2 px-5 py-2 font-display text-lg font-extrabold uppercase tracking-wide transition-colors', active ? 'border-lime bg-lime text-lime-900' : 'border-white/15 text-fg-2 hover:border-white/40 hover:text-fg')}>
+                {d.name}
+              </Link>
+            );
+          })}
+        </nav>
+      )}
+      <ShopView key={department ?? deptParam ?? 'all'} fixedCategory={cat?.slug} deals={deals} department={department ?? deptParam ?? cat?.department} />
     </div>
   );
 }

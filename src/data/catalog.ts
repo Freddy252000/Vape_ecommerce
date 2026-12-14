@@ -147,6 +147,12 @@ const rows: Record<string, Row[]> = {
     ['Voltz Energy Original 500ml', 'voltz', 'Original', 'A tangy, fruity energy drink. High caffeine: not for children or pregnant women.', '#111827', '#a3e635', '#bef264', 0.7, 0, 1.79, 4.5, 350, 1400, 7200, 120, { meta: '500ml can', specs: { Size: '500ml can', Flavour: 'Original', Caffeine: '160mg per can (32mg/100ml)', Warning: 'High caffeine content. Not recommended for children or pregnant or breastfeeding women.', Allergens: 'None' } }],
     ['Voltz Zero Energy Tropical 500ml', 'voltz', 'Tropical Zero', 'Pineapple and guava energy with zero sugar. High caffeine: not for children or pregnant women.', '#0ea5e9', '#fde047', '#7dd3fc', 0.7, 0, 1.79, 4.4, 160, 1100, 2900, 8, { tags: ['new'], meta: '500ml can · zero sugar', specs: { Size: '500ml can', Flavour: 'Tropical', Sugar: '0g', Caffeine: '160mg per can (32mg/100ml)', Warning: 'High caffeine content. Not recommended for children or pregnant or breastfeeding women.', Allergens: 'None' } }],
     ['Fizz Lab Cream Soda 24 × 330ml', 'fizzlab', 'Cream Soda', 'Smooth vanilla cream soda. A full case for the fridge.', '#fef3c7', '#7c2d12', '#fde68a', 6.5, 8.0, 15.99, 4.8, 220, 160, 1400, 75, { tags: ['deal'], packSize: 24, meta: '24 × 330ml cans', specs: { Size: '24 × 330ml cans', Flavour: 'Cream Soda', Allergens: 'None', Storage: 'Store in a cool, dry place' } }],
+    // Added after launch: a fixed id/sku/barcode keeps every other product's generated id unchanged.
+    ['US Fanta Berry 355ml', 'fanta', 'Berry', 'Berry-flavoured American Fanta, imported from the USA. Caffeine free.', '#1d4ed8', '#7c3aed', '#93c5fd', 0.55, 0, 1.15, 0, 0, 240, 0, 0, {
+      id: 's028', sku: 'SW-DRI-US-FANTA-BERRY', barcode: ean13(990028), tags: ['new'], meta: '355ml can · US import',
+      model: { kind: 'can', body: '#1d4ed8', accent: '#7c3aed', image: '/products/us-fanta-berry.jpg' },
+      specs: { Size: '355ml (12 fl oz) can', Flavour: 'Berry', Caffeine: 'Caffeine free', Origin: 'United States (import)', Allergens: 'None', Storage: 'Store in a cool, dry place' },
+    }],
     ['Voltz Zero Energy 12 × 500ml', 'voltz', 'Tropical Zero', 'The zero-sugar tropical energy drink by the case.', '#0369a1', '#fde047', '#7dd3fc', 7.2, 0, 17.49, 4.5, 90, 120, 640, 20, { packSize: 12, meta: '12 × 500ml cans', specs: { Size: '12 × 500ml cans', Flavour: 'Tropical', Caffeine: '160mg per can', Warning: 'High caffeine content. Not recommended for children or pregnant or breastfeeding women.', Allergens: 'None' } }],
   ],
   chocolates: [
@@ -194,8 +200,7 @@ const perDept = { vapes: 0, sweets: 0 };
 /** Vapes are v001…, sweets s001…; admin-created products continue the v sequence, so the two never collide. */
 export const products: Product[] = categories.flatMap((cat) =>
   rows[cat.slug].map((r) => {
-    n += 1;
-    perDept[cat.department] += 1;
+    if (!r[15]?.id) { n += 1; perDept[cat.department] += 1; }
     const t = T[cat.slug];
     const [name, brand, flavour, , body, accent, liquid, cost, wasCost, retail, rating, reviews, stock, sold, age, extra] = r;
     const strength = cat.slug === 'nic-salts' && /Tobacco|Custard/.test(name) ? '10mg' : '20mg';

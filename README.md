@@ -1,4 +1,4 @@
-# Vape Store: retail vape shop with admin dashboard (demo)
+# Cherry Retail: vapes and sweets shop with admin dashboard
 
 A B2C vape storefront, an admin dashboard at `/admin`, and a Node.js API backed by SQLite.
 

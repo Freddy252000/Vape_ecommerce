@@ -8,6 +8,8 @@ export interface ModelSpec {
   body: string;   // main colour
   accent: string; // secondary colour
   liquid?: string;
+  /** Optional product photo (e.g. /products/x.jpg). When set it is shown instead of the 3D model. */
+  image?: string;
 }
 
 export type NicType = 'salt' | 'freebase' | 'none';
@@ -108,6 +110,8 @@ export interface StoreSettings {
   contactName: string; email: string; phone: string; whatsapp: string; openingHours: string;
   addressLine1: string; addressLine2: string; city: string; postcode: string; country: string;
   companyName: string; companyNumber: string; vatNumber: string;
+  /** Registered office address, printed in the footer with the company details. */
+  registeredOffice: string;
   instagram: string; facebook: string; tiktok: string;
   updatedAt?: string;
 }

@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { WarningBar } from '@/components/common/WarningBar';
 import { Header } from '@/components/common/Header';
+import { InfoStrip } from '@/components/common/InfoStrip';
 import { Footer } from '@/components/common/Footer';
 import { BottomNav } from '@/components/common/BottomNav';
 import { AgeGate } from '@/components/common/AgeGate';
@@ -36,6 +37,7 @@ export default function StoreLayout() {
       <ScrollToTop />
       <WarningBar />
       <Header />
+      <InfoStrip />
       <main id="main" className="flex-1"><Outlet /></main>
       <Footer />
       <BottomNav />

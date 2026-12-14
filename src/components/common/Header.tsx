@@ -44,6 +44,13 @@ export function Header() {
         </div>
       </div>
       <div className={cn('container-x md:hidden', home ? 'pointer-events-none relative -mt-16 pb-3 pr-16 pt-2' : 'pb-3')}><SearchBox className="pointer-events-auto" /></div>
+      <nav className="border-t border-white/10 lg:hidden" aria-label="Shop categories">
+        <div className="container-x flex gap-2 overflow-x-auto py-2 no-scrollbar">
+          {NAV.slice(1).map((n) => (
+            <NavLink key={n.to} to={n.to} className={({ isActive }) => cn('shrink-0 rounded-full border px-3.5 py-1.5 font-display text-[15px] font-bold uppercase tracking-wide transition-colors', isActive ? 'border-grape-500 bg-grape-600 text-white' : 'border-white/15 text-fg-2 hover:text-fg', n.to === '/deals' && !isActive && 'border-lime/50 text-lime')}>{n.label}</NavLink>
+          ))}
+        </div>
+      </nav>
       <nav className="hidden border-t border-white/10 lg:block" aria-label="Main">
         <div className="container-x flex h-12 items-center gap-1">
           {NAV.map((n) => (

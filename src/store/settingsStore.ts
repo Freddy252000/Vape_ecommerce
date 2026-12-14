@@ -35,5 +35,5 @@ export const useStoreName = () => useSettingsStore((s) => s.settings.storeName);
 /** Swaps the default name in static copy (FAQ, policies) for the store name from Settings. */
 export function useBrandText() {
   const name = useStoreName();
-  return (t: string) => (name === 'Vape Store' ? t : t.replace(/Vape Store/g, name));
+  return (t: string) => (name === DEFAULT_SETTINGS.storeName ? t : t.split(DEFAULT_SETTINGS.storeName).join(name));
 }

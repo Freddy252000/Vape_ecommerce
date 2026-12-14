@@ -38,6 +38,7 @@ const SECTIONS: { title: string; sub: string; fields: F[] }[] = [
     { k: 'companyName', label: 'Registered company name', wide: true, placeholder: 'Your Shop Ltd' },
     { k: 'companyNumber', label: 'Company number' },
     { k: 'vatNumber', label: 'VAT number', placeholder: 'GB123456789' },
+    { k: 'registeredOffice', label: 'Registered office address', wide: true, placeholder: 'Your Shop Ltd, 1 High Street, LS1 4DY' },
   ] },
   { title: 'Footer & social', sub: 'Links need the full address, starting with https://', fields: [
     { k: 'aboutText', label: 'About the shop', area: true, wide: true, hint: 'Short paragraph under the logo in the footer.' },

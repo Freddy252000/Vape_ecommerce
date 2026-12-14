@@ -26,7 +26,7 @@ export const productInputSchema = z.object({
   stock: z.number().int().min(0).max(1_000_000),
   sku: z.string().trim().min(3).max(30),
   barcode: z.string().regex(/^\d{13}$/, 'EAN-13 barcodes have 13 digits.'),
-  model: z.object({ kind: z.enum(['stick', 'pods', 'podkit', 'bottle', 'chubby', 'coil', 'can', 'bar', 'pouch', 'tube']), body: hex, accent: hex, liquid: hex.optional() }),
+  model: z.object({ kind: z.enum(['stick', 'pods', 'podkit', 'bottle', 'chubby', 'coil', 'can', 'bar', 'pouch', 'tube']), body: hex, accent: hex, liquid: hex.optional(), image: z.string().trim().max(300).regex(/^\/[\w\-./]+\.(jpe?g|png|webp|gif)$/i, 'Use a path like /products/photo.jpg (put the file in public/products).').optional() }),
   tags: z.array(z.enum(['best-seller', 'new', 'top-rated', 'deal'])).max(4),
   active: z.boolean(),
 }).refine((v) => !v.wasPrice || v.wasPrice > v.price, { path: ['wasPrice'], message: 'The “was” price must be higher than the price.' });
@@ -94,7 +94,7 @@ export const settingsInputSchema = z.object({
   email: z.string().trim().max(120).refine((v) => v === '' || z.string().email().safeParse(v).success, 'Enter a valid email address.'),
   phone: text(30), whatsapp: text(30), openingHours: text(160),
   addressLine1: text(120), addressLine2: text(120), city: text(80), postcode: text(12), country: text(60),
-  companyName: text(120), companyNumber: text(20), vatNumber: text(20),
+  companyName: text(120), companyNumber: text(20), vatNumber: text(20), registeredOffice: text(200).default(''),
   instagram: optUrl, facebook: optUrl, tiktok: optUrl,
   /** Omit to keep the current logo, '' to remove it, or a data URL to replace it. */
   logo: z.string().max(LOGO_MAX_CHARS, 'That logo is too large. Use an image under 500 KB.').refine((v) => v === '' || LOGO_DATA_URL.test(v), 'Upload a PNG, JPG, WebP, GIF or SVG image.').optional(),

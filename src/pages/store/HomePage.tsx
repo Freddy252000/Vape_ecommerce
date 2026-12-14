@@ -19,6 +19,8 @@ import { PromoCarousel, type PromoSlide } from '@/components/common/PromoCarouse
 const SLIDES: PromoSlide[] = [
   { tag: 'Shop Christmas', title: 'Christmas Offers', highlight: 'Offers', cta: 'Shop Christmas', to: '/deals', bg: 'linear-gradient(135deg,#5b21b6 0%,#6d28d9 55%,#7c3aed 100%)',
     models: [{ kind: 'bar', body: '#5b2a86', accent: '#fbbf24' }, { kind: 'pouch', body: '#e11d48', accent: '#facc15' }, { kind: 'can', body: '#0369a1', accent: '#fde047' }] },
+  { tag: 'Sweet offers', title: 'Sweets & Snacks Deals', highlight: 'Deals', cta: 'Shop sweet offers', to: '/deals?dept=sweets', bg: 'linear-gradient(135deg,#db2777 0%,#c026d3 50%,#7c3aed 100%)',
+    models: [{ kind: 'pouch', body: '#facc15', accent: '#7c3aed' }, { kind: 'can', body: '#fef3c7', accent: '#7c2d12' }, { kind: 'tube', body: '#7c2d12', accent: '#f59e0b' }] },
   { tag: 'Sweets & Snacks', title: 'Pick a Craving', highlight: 'Craving', cta: 'Shop sweets', to: '/sweets', bg: 'linear-gradient(135deg,#be185d 0%,#9d174d 50%,#6d28d9 100%)',
     models: [{ kind: 'tube', body: '#dc2626', accent: '#fde047' }, { kind: 'pouch', body: '#84cc16', accent: '#facc15' }, { kind: 'bar', body: '#047857', accent: '#f0fdf4' }] },
   { tag: 'Vapes', title: 'Kits, Pods & Liquids', highlight: '& Liquids', cta: 'Shop vapes', to: '/vapes', bg: 'linear-gradient(135deg,#1d4ed8 0%,#4338ca 50%,#7434f0 100%)',
@@ -38,7 +40,8 @@ export default function HomePage() {
   const best = useMemo(() => sortProducts(vapes, 'best-selling').slice(0, 4), [vapes]);
   const bestSweets = useMemo(() => sortProducts(sweets, 'best-selling').slice(0, 4), [sweets]);
   const fresh = useMemo(() => sortProducts(all, 'newest').slice(0, 4), [all]);
-  const deals = useMemo(() => all.filter((p) => dealPercent(p) > 0 && p.stock > 0).slice(0, 4), [all]);
+  const sweetDeals = useMemo(() => sweets.filter((p) => dealPercent(p) > 0 && p.stock > 0).slice(0, 4), [sweets]);
+  const vapeDeals = useMemo(() => vapes.filter((p) => dealPercent(p) > 0 && p.stock > 0).slice(0, 4), [vapes]);
   const { tagline } = useStoreSettings();
   const viewAll = (to: string) => <Link to={to} className="flex shrink-0 items-center gap-0.5 whitespace-nowrap font-display text-lg font-bold uppercase tracking-wide text-cyan-300 hover:text-cyan-200">View all<ChevronRight size={18} /></Link>;
 
@@ -64,7 +67,7 @@ export default function HomePage() {
           <h2 id="crave-h" className="h-section">Pick a craving</h2>
           <Link to="/shop" className="flex shrink-0 items-center gap-0.5 whitespace-nowrap font-display text-lg font-bold uppercase tracking-wide text-cyan-300 hover:text-cyan-200">Shop all products<ChevronRight size={18} /></Link>
         </div>
-        <ul className="-mx-4 flex snap-x gap-4 overflow-x-auto px-4 pb-2 no-scrollbar sm:mx-0 sm:grid sm:grid-cols-5 sm:px-0">
+        <ul className="-mx-4 flex snap-x scroll-px-4 gap-4 overflow-x-auto px-4 pb-2 no-scrollbar sm:mx-0 sm:grid sm:grid-cols-5 sm:px-0">
           {[...categoriesIn('sweets').map((c) => ({ key: c.slug, to: `/category/${c.slug}`, label: c.short, tint: c.tint, spec: c.model })),
             { key: 'vapes', to: '/vapes', label: 'Vapes', tint: '#c4b5fd', spec: categoriesIn('vapes')[0].model }].map((c) => (
             <li key={c.key} className="w-[30%] shrink-0 snap-start sm:w-auto">
@@ -81,18 +84,21 @@ export default function HomePage() {
 
       <section className="mt-10"><SectionHeader title="This week’s bestsellers" sub="Sweets, snacks and drinks everyone’s grabbing" action={viewAll('/sweets?sort=best-selling')} /><ProductGrid products={bestSweets} loading={loading} skeletons={4} /></section>
 
-      <Link to="/deals" className="panel-glow mt-10 flex flex-col gap-3 p-4 transition-transform hover:-translate-y-0.5 sm:flex-row sm:items-center sm:justify-between sm:p-5">
-        <div>
+      <div className="panel-glow mt-10 flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+        <Link to="/deals" className="block hover:opacity-90">
           <p className="font-display text-[28px] font-extrabold uppercase leading-none sm:text-4xl">This week’s deals</p>
-          <p className="mt-1 font-display text-lg font-bold uppercase tracking-wide text-fg-2">Money off vapes, sweets & snacks</p>
+          <p className="mt-1 font-display text-lg font-bold uppercase tracking-wide text-fg-2">Money off sweets, snacks & vapes</p>
+        </Link>
+        <div className="grid grid-cols-2 gap-2 sm:flex">
+          <Link to="/deals?dept=sweets" className="btn btn-lg btn-lime h-auto min-h-[52px] whitespace-normal py-2 text-[17px] sm:text-[19px]"><Zap size={20} fill="currentColor" />Sweet offers</Link>
+          <Link to="/deals?dept=vapes" className="btn btn-lg btn-grape h-auto min-h-[52px] whitespace-normal py-2 text-[17px] sm:text-[19px]"><Zap size={20} fill="currentColor" />Vape offers</Link>
         </div>
-        <span className="btn btn-lg btn-lime h-auto min-h-[52px] w-full whitespace-normal py-2 text-[17px] sm:w-auto sm:text-[19px]"><Zap size={20} fill="currentColor" />Shop the deals</span>
-      </Link>
+      </div>
 
       <section className="mt-8" aria-labelledby="cat-h">
         <SectionHeader title="Shop vapes by category" icon={<Sparkles className="text-amber-300" size={24} />} action={viewAll('/vapes')} />
         <h2 id="cat-h" className="sr-only">Shop vapes by category</h2>
-        <div className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-2 no-scrollbar sm:mx-0 sm:grid sm:grid-cols-3 sm:px-0 lg:grid-cols-6">
+        <div className="-mx-4 flex snap-x scroll-px-4 gap-3 overflow-x-auto px-4 pb-2 no-scrollbar sm:mx-0 sm:grid sm:grid-cols-3 sm:px-0 lg:grid-cols-6">
           {categoriesIn('vapes').map((c) => (
             <Link key={c.slug} to={`/category/${c.slug}`} className="group flex w-[42%] shrink-0 snap-start flex-col items-center rounded-2xl border border-grape-400/40 bg-gradient-to-b from-grape-600/80 to-night-700 p-3 text-center shadow-glow transition-transform hover:-translate-y-1 sm:w-auto">
               <div className="h-24 w-24 transition-transform duration-300 group-hover:scale-110 sm:h-28 sm:w-28"><ModelImage spec={c.model} alt="" bg={false} /></div>
@@ -119,7 +125,8 @@ export default function HomePage() {
       </Link>
 
       <section className="mt-10"><SectionHeader title="Best-selling vapes" sub="What everyone’s vaping right now" action={viewAll('/vapes?sort=best-selling')} /><ProductGrid products={best} loading={loading} skeletons={4} /></section>
-      {deals.length > 0 && <section className="mt-10"><SectionHeader title="This week’s deals" sub="Reduced prices while stock lasts" action={viewAll('/deals')} /><ProductGrid products={deals} loading={loading} skeletons={4} /></section>}
+      {sweetDeals.length > 0 && <section className="mt-10"><SectionHeader title="Sweet offers" sub="Sweets, snacks and drinks for less" action={viewAll('/deals?dept=sweets')} /><ProductGrid products={sweetDeals} loading={loading} skeletons={4} /></section>}
+      {vapeDeals.length > 0 && <section className="mt-10"><SectionHeader title="Vape offers" sub="Reduced prices while stock lasts" action={viewAll('/deals?dept=vapes')} /><ProductGrid products={vapeDeals} loading={loading} skeletons={4} /></section>}
       <section className="mt-10"><SectionHeader title="New arrivals" sub="Fresh flavours and kits" action={viewAll('/shop?sort=newest')} /><ProductGrid products={fresh} loading={loading} skeletons={4} /></section>
 
       <section className="mt-12 grid gap-3 sm:grid-cols-3" aria-label="Why shop with us">

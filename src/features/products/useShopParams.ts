@@ -36,7 +36,8 @@ export function useShopParams(fixed: { category?: string; deals?: boolean; depar
       return next;
     });
   }, [setParams]);
-  const clear = useCallback(() => setParams(new URLSearchParams()), [setParams]);
+  // Keeps the Deals / Shop department tab (?dept=) when clearing filters.
+  const clear = useCallback(() => setParams((prev) => { const n = new URLSearchParams(); const d = prev.get('dept'); if (d) n.set('dept', d); return n; }), [setParams]);
   const activeCount = (fixed.category ? 0 : query.categories?.length ?? 0) + (query.brands?.length ?? 0) + (query.nic?.length ?? 0) + (query.min != null ? 1 : 0) + (query.max != null ? 1 : 0) + (query.inStock ? 1 : 0) + (query.deals && !fixed.deals ? 1 : 0) + (query.q ? 1 : 0);
   return { query, update, clear, activeCount };
 }

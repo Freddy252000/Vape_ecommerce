@@ -20,7 +20,7 @@ export function Footer() {
   const wa = s.whatsapp.replace(/[^\d]/g, '').replace(/^0/, '44');
   const socials = [{ href: s.instagram, l: 'Instagram', I: Instagram }, { href: s.facebook, l: 'Facebook', I: Facebook }, { href: s.tiktok, l: 'TikTok', I: Music2 }].filter((x) => x.href);
   const hasContact = !!(s.contactName || address.length || s.phone || s.whatsapp || s.email || s.openingHours || socials.length);
-  const company = [s.companyName, s.companyNumber && `Company no. ${s.companyNumber}`, s.vatNumber && `VAT no. ${s.vatNumber}`].filter(Boolean).join(' · ');
+  const hasCompany = !!(s.registeredOffice || s.companyName || s.companyNumber || s.vatNumber);
   return (
     <footer className="mt-20 border-t border-white/10 bg-night-950/70 pb-24 lg:pb-0">
       <div className="container-x grid grid-cols-2 gap-5 border-b border-white/10 py-8 lg:grid-cols-4">
@@ -63,11 +63,19 @@ export function Footer() {
         )}
       </div>
       <div className="border-t border-white/10">
-        <div className="container-x flex flex-col items-center gap-3 pt-6">
+        {hasCompany && (
+          <p className="container-x mx-auto max-w-3xl pt-7 text-center text-[15px] leading-relaxed text-fg-2">
+            {s.registeredOffice && <><b className="text-fg">Registered Office:</b> {s.registeredOffice}</>}
+            {s.companyName && <>{s.registeredOffice && ' – '}Registered in England <b className="text-fg">{s.companyName}</b></>}
+            {s.companyNumber && <>{' '}<b className="text-fg">Company Registration Number:</b> {s.companyNumber}</>}
+            {s.vatNumber && <>{s.companyNumber && ','}{' '}<b className="text-fg">VAT Number:</b> {s.vatNumber}</>}
+          </p>
+        )}
+        <p className="container-x pt-5 text-center text-sm text-fg-3">© {new Date().getFullYear()} {s.storeName} – All Rights Reserved.{s.footerText && ` ${s.footerText}`}</p>
+        <div className="container-x flex flex-col items-center gap-3 py-6">
           <p className="text-sm font-semibold text-fg-2">We accept</p>
           <PaymentIcons className="justify-center" />
         </div>
-        <p className="container-x py-5 text-center text-sm text-fg-3">© {new Date().getFullYear()} {s.storeName}.{company && ` ${company}.`}{s.footerText && ` ${s.footerText}`}</p>
       </div>
     </footer>
   );

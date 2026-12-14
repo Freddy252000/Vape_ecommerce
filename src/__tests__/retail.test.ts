@@ -21,7 +21,7 @@ const byId = (id: string) => products.find((p) => p.id === id);
 
 describe('catalogue', () => {
   it('contains vapes and sweets, all linked and well-formed', () => {
-    expect(products).toHaveLength(67);
+    expect(products).toHaveLength(68);
     expect(categories.map((c) => c.slug)).toEqual(['ready-to-vape', 'prefilled-pods', 'pod-kits', 'nic-salts', 'shortfills', 'coils', 'drinks', 'chocolates', 'sweets', 'crisps']);
     expect(products.filter((p) => departmentOf(p.categorySlug) === 'vapes')).toHaveLength(40);
     for (const p of products) {
@@ -33,21 +33,26 @@ describe('catalogue', () => {
       expect(p.description.length).toBeGreaterThan(60);
       expect(p.barcode).toMatch(/^\d{13}$/);
     }
-    expect(new Set(products.map((p) => p.id)).size).toBe(67);
-    expect(new Set(products.map((p) => p.sku)).size).toBe(67);
+    expect(new Set(products.map((p) => p.id)).size).toBe(68);
+    expect(new Set(products.map((p) => p.sku)).size).toBe(68);
     // Vape IDs are unchanged (v001…v040); sweets use their own s-prefix so they never clash with admin-created v-IDs.
     expect(products.filter((p) => departmentOf(p.categorySlug) === 'vapes').every((p) => /^v0[0-4]\d$/.test(p.id))).toBe(true);
     expect(products.filter((p) => departmentOf(p.categorySlug) === 'sweets').every((p) => /^s\d{3}$/.test(p.id))).toBe(true);
   });
   it('keeps sweets nicotine-free, with allergen information and their brands', () => {
     const sweets = products.filter((p) => departmentOf(p.categorySlug) === 'sweets');
-    expect(sweets).toHaveLength(27);
+    expect(sweets).toHaveLength(28);
+    // Products added later keep a fixed id, so earlier ids never shift (existing databases rely on them).
+    expect(byId('s001')?.name).toBe('Fizz Lab Blue Raspberry Soda 330ml');
+    expect(byId('s008')?.name).toBe('Cocoa Bloom Milk Caramel Bar 45g');
+    expect(byId('s027')?.name).toBe('Crunchtown Cheese & Chive 165g');
+    expect(byId('s028')).toMatchObject({ name: 'US Fanta Berry 355ml', price: 115, categorySlug: 'drinks', model: { image: '/products/us-fanta-berry.jpg' } });
     for (const p of sweets) {
       expect(p.nicType).toBe('none');
       expect(p.specs.Allergens).toBeTruthy();
       expect(brands.find((b) => b.id === p.brandId)?.department).toBe('sweets');
     }
-    expect(queryProducts(products, { department: 'sweets' }).total).toBe(27);
+    expect(queryProducts(products, { department: 'sweets' }).total).toBe(28);
     expect(queryProducts(products, { department: 'vapes', categories: ['chocolates'] }).total).toBe(0);
   });
   it('respects UK TPD limits and the single-use ban', () => {

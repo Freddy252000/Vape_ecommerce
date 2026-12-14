@@ -2,7 +2,15 @@ import bcrypt from 'bcryptjs';
 import { products } from '../src/data/catalog';
 import { departmentOf } from '../src/data/taxonomy';
 import { ADMIN_EMAIL, ADMIN_PASSWORD } from '../src/data/customers';
+import { COMPANY_DETAILS, CONTACT_DETAILS } from '../src/constants/store';
 import { PRODUCT_COLS, productColumns, type DB } from './db';
+
+/** Products added after launch, in release order. Each release is added once to databases seeded before it. */
+const CATALOG_RELEASES: { key: string; ids: (id: string) => boolean }[] = [
+  { key: 'catalog_sweets_v1', ids: (id) => /^s\d{3}$/.test(id) && id !== 's028' },
+  { key: 'catalog_us_fanta_berry', ids: (id) => id === 's028' },
+];
+const metaTable = (db: DB) => db.exec('CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)');
 
 /** First run only: load the product catalogue and the admin account. No demo customers, orders, reviews or promo codes. */
 export async function seed(db: DB) {
@@ -13,8 +21,8 @@ export async function seed(db: DB) {
   const adminHash = await bcrypt.hash(process.env.ADMIN_PASSWORD || ADMIN_PASSWORD, 10); // outside the transaction: bcrypt is async
 
   db.transaction(() => {
-    db.exec('CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)');
-    db.prepare("INSERT OR IGNORE INTO meta (key, value) VALUES ('catalog_sweets_v1', ?)").run(new Date().toISOString()); // a fresh seed already includes them
+    metaTable(db);
+    for (const r of CATALOG_RELEASES) db.prepare('INSERT OR IGNORE INTO meta (key, value) VALUES (?, ?)').run(r.key, new Date().toISOString()); // a fresh seed already includes them
     const insP = db.prepare(`INSERT INTO products (${PRODUCT_COLS.join(',')}) VALUES (${PRODUCT_COLS.map((c) => `@${c}`).join(',')})`);
     for (const p of products) insP.run({ ...productColumns(p), rating: 0, review_count: 0 }); // ratings come from real reviews only
     db.prepare('INSERT INTO users (id, role, name, email, phone, date_of_birth, marketing, password_hash, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
@@ -24,20 +32,51 @@ export async function seed(db: DB) {
 }
 
 /**
- * Adds catalogue products introduced after a database was first seeded (the sweets & snacks range).
- * Runs once per catalogue release; products the admin later deletes are not re-added.
+ * Adds catalogue products introduced after a database was first seeded (the sweets range, then US Fanta Berry).
+ * Each release runs once; products the admin later deletes are not re-added.
  */
 export function addCatalogUpdates(db: DB) {
-  const KEY = 'catalog_sweets_v1';
-  db.exec('CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)');
-  if (db.prepare('SELECT 1 FROM meta WHERE key = ?').get(KEY)) return 0;
-  return db.transaction(() => {
-    const ins = db.prepare(`INSERT OR IGNORE INTO products (${PRODUCT_COLS.join(',')}) VALUES (${PRODUCT_COLS.map((c) => `@${c}`).join(',')})`);
-    let added = 0;
-    for (const p of products.filter((x) => departmentOf(x.categorySlug) === 'sweets')) added += ins.run({ ...productColumns(p), rating: 0, review_count: 0 }).changes;
+  metaTable(db);
+  const ins = db.prepare(`INSERT OR IGNORE INTO products (${PRODUCT_COLS.join(',')}) VALUES (${PRODUCT_COLS.map((c) => `@${c}`).join(',')})`);
+  let added = 0;
+  for (const r of CATALOG_RELEASES) {
+    if (db.prepare('SELECT 1 FROM meta WHERE key = ?').get(r.key)) continue;
+    db.transaction(() => {
+      for (const p of products.filter((x) => departmentOf(x.categorySlug) === 'sweets' && r.ids(x.id))) added += ins.run({ ...productColumns(p), rating: 0, review_count: 0 }).changes;
+      db.prepare('INSERT INTO meta (key, value) VALUES (?, ?)').run(r.key, new Date().toISOString());
+    })();
+  }
+  return added;
+}
+
+/** Settings filled in once per database, in order. Only blank fields are filled; anything the admin typed is kept. */
+const SETTINGS_RELEASES: { key: string; values: Record<string, string>; replace?: string[] }[] = [
+  { key: 'company_details_v1', values: COMPANY_DETAILS },
+  { key: 'contact_email_v1', values: CONTACT_DETAILS },
+  // The shop was renamed: swap the old default name, but keep any name the admin chose.
+  { key: 'store_name_cherry_retail', values: { storeName: 'Cherry Retail' }, replace: ['Vape Store'] },
+];
+
+/** Applies any settings releases this database hasn't had yet. Returns true if one ran. */
+export function applyCompanyDetails(db: DB) {
+  let ran = false;
+  for (const r of SETTINGS_RELEASES) ran = fillSettingsOnce(db, r.key, r.values, r.replace) || ran;
+  return ran;
+}
+
+function fillSettingsOnce(db: DB, KEY: string, values: Record<string, string>, replace: string[] = []) {
+  metaTable(db);
+  if (db.prepare('SELECT 1 FROM meta WHERE key = ?').get(KEY)) return false;
+  db.transaction(() => {
+    const row = db.prepare('SELECT data FROM settings WHERE id = 1').get() as { data: string } | undefined;
+    let data: Record<string, unknown> = {};
+    try { data = row ? JSON.parse(row.data) : {}; } catch { /* rewrite below */ }
+    for (const [k, v] of Object.entries(values)) if (!data[k] || replace.includes(data[k] as string)) data[k] = v;
+    db.prepare(`INSERT INTO settings (id, data, logo, logo_version, updated_at) VALUES (1, ?, NULL, NULL, ?)
+      ON CONFLICT(id) DO UPDATE SET data = excluded.data, updated_at = excluded.updated_at`).run(JSON.stringify(data), new Date().toISOString());
     db.prepare('INSERT INTO meta (key, value) VALUES (?, ?)').run(KEY, new Date().toISOString());
-    return added;
   })();
+  return true;
 }
 
 const DEMO_COUPONS = ['WELCOME10', 'SAVE5', 'FREEDEL', 'BUNDLE15', 'SUMMER20'];

@@ -32,6 +32,7 @@ export const brands: Brand[] = [
   { id: 'lumo', department: 'vapes', name: 'Lumo', tagline: 'Prefilled pods, done right' },
   { id: 'fizzlab', department: 'sweets', name: 'Fizz Lab', tagline: 'Sodas with attitude' },
   { id: 'voltz', department: 'sweets', name: 'Voltz', tagline: 'Energy & sports drinks' },
+  { id: 'fanta', department: 'sweets', name: 'Fanta', tagline: 'American imports' },
   { id: 'cocoabloom', department: 'sweets', name: 'Cocoa Bloom', tagline: 'Proper chocolate' },
   { id: 'sugarpop', department: 'sweets', name: 'Sugar Pop', tagline: 'Gummies & pick-and-mix' },
   { id: 'soursquad', department: 'sweets', name: 'Sour Squad', tagline: 'Seriously sour' },

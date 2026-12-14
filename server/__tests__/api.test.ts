@@ -2,7 +2,8 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { AddressInfo } from 'node:net';
 import type { Server } from 'node:http';
 import { openDb, type DB } from '../db';
-import { addCatalogUpdates, removeDemoData, seed } from '../seed';
+import { addCatalogUpdates, applyCompanyDetails, removeDemoData, seed } from '../seed';
+import { getSettings } from '../settings';
 import { products as catalog } from '../../src/data/catalog';
 import { PRODUCT_COLS, productColumns } from '../db';
 import { createApp } from '../app';
@@ -52,10 +53,43 @@ describe('catalogue updates', () => {
     const old = openDb(':memory:');
     const ins = old.prepare(`INSERT INTO products (${PRODUCT_COLS.join(',')}) VALUES (${PRODUCT_COLS.map((c) => `@${c}`).join(',')})`);
     for (const p of catalog.filter((x) => x.id.startsWith('v'))) ins.run(productColumns(p));
-    expect(addCatalogUpdates(old)).toBe(27);
+    expect(addCatalogUpdates(old)).toBe(28);
     old.prepare("DELETE FROM products WHERE id = 's001'").run();
     expect(addCatalogUpdates(old)).toBe(0); // runs once: a product the admin deleted stays deleted
-    expect((old.prepare('SELECT COUNT(*) n FROM products').get() as { n: number }).n).toBe(66);
+    expect((old.prepare('SELECT COUNT(*) n FROM products').get() as { n: number }).n).toBe(67);
+    old.close();
+  });
+  it('adds only US Fanta Berry to a database that already has the sweets range', () => {
+    const old = openDb(':memory:');
+    const ins = old.prepare(`INSERT INTO products (${PRODUCT_COLS.join(',')}) VALUES (${PRODUCT_COLS.map((c) => `@${c}`).join(',')})`);
+    for (const p of catalog.filter((x) => x.id !== 's028')) ins.run(productColumns(p));
+    old.exec("CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL); INSERT INTO meta VALUES ('catalog_sweets_v1', 'x')");
+    expect(addCatalogUpdates(old)).toBe(1);
+    expect((old.prepare("SELECT price FROM products WHERE id = 's028'").get() as { price: number }).price).toBe(115);
+    old.close();
+  });
+  it('fills in the company details once, keeping what the admin typed', () => {
+    const old = openDb(':memory:');
+    old.prepare("INSERT INTO settings (id, data, updated_at) VALUES (1, ?, 'x')").run(JSON.stringify({ storeName: 'My Shop', vatNumber: 'GB999' }));
+    expect(applyCompanyDetails(old)).toBe(true);
+    const s = getSettings(old);
+    expect(s).toMatchObject({ storeName: 'My Shop', vatNumber: 'GB999', companyName: 'VELU Limited', companyNumber: '14256930', registeredOffice: 'Velu Limited Company, Chequers Lane, RM9 6PR', email: 'sales@cherryretail.co.uk' });
+    expect(applyCompanyDetails(old)).toBe(false);
+    old.close();
+  });
+  it('renames the old default store name to Cherry Retail, but keeps a custom name', () => {
+    const old = openDb(':memory:');
+    old.prepare("INSERT INTO settings (id, data, updated_at) VALUES (1, ?, 'x')").run(JSON.stringify({ storeName: 'Vape Store' }));
+    applyCompanyDetails(old);
+    expect(getSettings(old).storeName).toBe('Cherry Retail');
+    old.close();
+  });
+  it('adds the contact email to a database that already had the company details', () => {
+    const old = openDb(':memory:');
+    old.exec("CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL); INSERT INTO meta VALUES ('company_details_v1', 'x')");
+    old.prepare("INSERT INTO settings (id, data, updated_at) VALUES (1, ?, 'x')").run(JSON.stringify({ companyName: '' }));
+    expect(applyCompanyDetails(old)).toBe(true);
+    expect(getSettings(old)).toMatchObject({ email: 'sales@cherryretail.co.uk', companyName: '' }); // company release already ran: the admin's blank stays
     old.close();
   });
   it('does nothing on a freshly seeded database', () => {
@@ -67,7 +101,7 @@ describe('catalogue API', () => {
   it('lists active products without cost prices', async () => {
     const r = await call<{ products: Product[] }>('GET', '/catalog');
     expect(r.status).toBe(200);
-    expect(r.body.products).toHaveLength(67);
+    expect(r.body.products).toHaveLength(68);
     expect(r.body.products.every((p) => p.cost === undefined && p.active === undefined)).toBe(true);
   });
   it('validates promo codes on the server', async () => {
@@ -210,7 +244,7 @@ describe('store settings', () => {
   it('starts with defaults and is public to read', async () => {
     const r = await call<{ settings: { storeName: string; logoUrl: string } }>('GET', '/settings');
     expect(r.status).toBe(200);
-    expect(r.body.settings.storeName).toBe('Vape Store');
+    expect(r.body.settings.storeName).toBe('Cherry Retail');
     expect(r.body.settings.logoUrl).toBe('/brand/cherry-retail.png'); // built-in logo
   });
 

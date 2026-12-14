@@ -8,7 +8,13 @@ import { ModelImage } from './ModelImage';
 import type { ModelSpec } from '@/types';
 
 /** Interactive, auto-rotating 3D product view. Drag to rotate, scroll or pinch to zoom. */
-export function ProductViewer3D({ spec, label, alt }: { spec: ModelSpec; label: ModelLabel; alt: string }) {
+/** Products with a photo show the photo; the rest get the interactive 3D model. */
+export function ProductViewer3D(props: { spec: ModelSpec; label: ModelLabel; alt: string }) {
+  if (props.spec.image) return <div className="h-full w-full rounded-2xl bg-white p-6"><ModelImage spec={props.spec} alt={props.alt} bg={false} /></div>;
+  return <Viewer3D {...props} />;
+}
+
+function Viewer3D({ spec, label, alt }: { spec: ModelSpec; label: ModelLabel; alt: string }) {
   const host = useRef<HTMLDivElement>(null);
   const api = useRef<{ controls: OrbitControls; reset: () => void; resume: () => void } | null>(null);
   const [spinning, setSpinning] = useState(true);
