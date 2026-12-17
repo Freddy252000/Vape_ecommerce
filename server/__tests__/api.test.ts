@@ -2,7 +2,8 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { AddressInfo } from 'node:net';
 import type { Server } from 'node:http';
 import { openDb, type DB } from '../db';
-import { addCatalogUpdates, applyCompanyDetails, removeDemoData, seed } from '../seed';
+import { addCatalogUpdates, applyAdminLogin, applyCompanyDetails, removeDemoData, resetAdminFromEnv, seed } from '../seed';
+import bcrypt from 'bcryptjs';
 import { getSettings } from '../settings';
 import { products as catalog } from '../../src/data/catalog';
 import { PRODUCT_COLS, productColumns } from '../db';
@@ -75,6 +76,29 @@ describe('catalogue updates', () => {
     const s = getSettings(old);
     expect(s).toMatchObject({ storeName: 'My Shop', vatNumber: 'GB999', companyName: 'VELU Limited', companyNumber: '14256930', registeredOffice: 'Velu Limited Company, Chequers Lane, RM9 6PR', email: 'sales@cherryretail.co.uk' });
     expect(applyCompanyDetails(old)).toBe(false);
+    old.close();
+  });
+  it('resets the admin login from ADMIN_RESET_PASSWORD, only when that secret is set', async () => {
+    const old = openDb(':memory:');
+    old.prepare("INSERT INTO users (id, role, name, email, phone, marketing, password_hash, created_at) VALUES ('u-admin', 'admin', 'A', 'someone@old.shop', '', 0, 'x', 'x')").run();
+    expect(await resetAdminFromEnv(old, {})).toBeNull();
+    expect(await resetAdminFromEnv(old, { ADMIN_RESET_PASSWORD: 'n3w-pass-123', ADMIN_RESET_EMAIL: 'Sales@Example.com' })).toBe('sales@example.com');
+    const u = old.prepare("SELECT email, role, password_hash FROM users WHERE id = 'u-admin'").get() as { email: string; role: string; password_hash: string };
+    expect(u.email).toBe('sales@example.com');
+    expect(await bcrypt.compare('n3w-pass-123', u.password_hash)).toBe(true);
+    await expect(resetAdminFromEnv(old, { ADMIN_RESET_PASSWORD: 'short' })).rejects.toThrow(/8 characters/);
+    old.close();
+  });
+  it('sets the shop admin login once, moving the original admin account to it', async () => {
+    const old = openDb(':memory:');
+    old.prepare("INSERT INTO users (id, role, name, email, phone, marketing, password_hash, created_at) VALUES ('u-admin', 'admin', 'A', 'admin@demo.shop', '', 0, 'x', 'x')").run();
+    expect(applyAdminLogin(old)).toBe('sales@cherryretail.co.uk');
+    const u = old.prepare("SELECT email, role, password_hash FROM users WHERE id = 'u-admin'").get() as { email: string; role: string; password_hash: string };
+    expect(u).toMatchObject({ email: 'sales@cherryretail.co.uk', role: 'admin' });
+    expect(await bcrypt.compare('admin1234', u.password_hash)).toBe(false);
+    old.prepare("UPDATE users SET password_hash = 'changed-later' WHERE id = 'u-admin'").run();
+    expect(applyAdminLogin(old)).toBeNull(); // runs once: a password changed in My account is kept
+    expect((old.prepare("SELECT password_hash FROM users WHERE id = 'u-admin'").get() as { password_hash: string }).password_hash).toBe('changed-later');
     old.close();
   });
   it('renames the old default store name to Cherry Retail, but keeps a custom name', () => {

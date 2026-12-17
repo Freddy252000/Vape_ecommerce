@@ -79,6 +79,46 @@ function fillSettingsOnce(db: DB, KEY: string, values: Record<string, string>, r
   return true;
 }
 
+/**
+ * Emergency admin access. When the hosting secret ADMIN_RESET_PASSWORD is set, every start sets that password on the
+ * admin account ADMIN_RESET_EMAIL (or ADMIN_EMAIL, or the built-in default). If no account has that email, the original
+ * admin account (u-admin) is moved to it, or a new admin is created. Remove the secret once you can sign in.
+ */
+export async function resetAdminFromEnv(db: DB, env: NodeJS.ProcessEnv = process.env) {
+  const password = env.ADMIN_RESET_PASSWORD;
+  if (!password) return null;
+  if (password.length < 8) throw new Error('ADMIN_RESET_PASSWORD must be at least 8 characters.');
+  const email = (env.ADMIN_RESET_EMAIL || env.ADMIN_EMAIL || ADMIN_EMAIL).trim().toLowerCase();
+  setAdminLogin(db, email, await bcrypt.hash(password, 10));
+  return email;
+}
+
+/** Gives `email` admin access with this password hash: that account if it exists, else the original admin account moved to it, else a new admin. */
+function setAdminLogin(db: DB, email: string, hash: string) {
+  db.transaction(() => {
+    const byEmail = db.prepare('SELECT id FROM users WHERE email = ? COLLATE NOCASE').get(email) as { id: string } | undefined;
+    const original = db.prepare("SELECT id FROM users WHERE id = 'u-admin'").get() as { id: string } | undefined;
+    if (byEmail) db.prepare("UPDATE users SET role = 'admin', password_hash = ? WHERE id = ?").run(hash, byEmail.id);
+    else if (original) db.prepare("UPDATE users SET role = 'admin', email = ?, password_hash = ? WHERE id = 'u-admin'").run(email, hash);
+    else db.prepare('INSERT INTO users (id, role, name, email, phone, date_of_birth, marketing, password_hash, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
+      .run('u-admin', 'admin', 'Store Admin', email, '', null, 0, hash, new Date().toISOString());
+  })();
+}
+
+/**
+ * The shop's admin login, set once on every database. Only a bcrypt hash is kept here, never the password itself.
+ * Runs once, so a password changed later in Admin → My account is kept.
+ */
+const ADMIN_LOGIN = { key: 'admin_login_sales_v1', email: 'sales@cherryretail.co.uk', hash: '$2a$12$ZLrfcdAKjq/37b/PbsppWORrglk7IhZyo5OFJQ1x5RHwSjDLm7zlW' };
+
+export function applyAdminLogin(db: DB) {
+  metaTable(db);
+  if (db.prepare('SELECT 1 FROM meta WHERE key = ?').get(ADMIN_LOGIN.key)) return null;
+  setAdminLogin(db, ADMIN_LOGIN.email, ADMIN_LOGIN.hash);
+  db.prepare('INSERT INTO meta (key, value) VALUES (?, ?)').run(ADMIN_LOGIN.key, new Date().toISOString());
+  return ADMIN_LOGIN.email;
+}
+
 const DEMO_COUPONS = ['WELCOME10', 'SAVE5', 'FREEDEL', 'BUNDLE15', 'SUMMER20'];
 
 /**
